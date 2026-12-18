@@ -15,6 +15,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Check JavaScript syntax
+        shell: pwsh
+        run: |
+          node --check app.js
+          node --check ai-guide.js
+          node --check game-data.js
+          node --check electron/main.cjs
+          node --check electron/preload.cjs
+        working-directory: exile-builder-windows
+
       - name: Validate bundled reference data
         run: node validate-data.js
         working-directory: exile-builder-windows
