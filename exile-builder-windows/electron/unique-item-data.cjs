@@ -12,7 +12,7 @@ const EXCLUDED_WEAPON_CATEGORIES = new Set([
   'quiver', 'sceptre', 'shield', 'spear', 'staff', 'sword', 'wand'
 ]);
 
-const RESTRICTED_WEAPON_TEXT = /\b(?:weapon|weapons|axe|bow|claw|crossbow|dagger|flail|mace|quiver|sceptre|shield|spear|staff|sword|wand|arrow|arrows|ammunition|ammo|bolt|bolts)\b/i;
+const RESTRICTED_WEAPON_TEXT = /\b(?:weapon|weapons|axe|bow|shortbow|longbow|claw|crossbow|dagger|flail|mace|quiver|sceptre|shield|spear|staff|quarterstaff|warstaff|sword|wand|arrow|arrows|ammunition|ammo|bolt|bolts)\b/i;
 
 
 const crcTable = (() => {
