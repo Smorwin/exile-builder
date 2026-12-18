@@ -3,12 +3,30 @@
 const {
   unzipEntries,
   parseUniqueItemsFromFiles,
-  createUniqueItemContext
+  createUniqueItemContext,
+  EXCLUDED_WEAPON_CATEGORIES
 } = require('./unique-item-data.cjs');
 
 const MAX_RECORD_CHARS = 2800;
 const MAX_CONTEXT_RECORDS = 10;
 const MAX_CONTEXT_CHARS = 26000;
+
+const RESTRICTED_WEAPON_TEXT = /\b(?:weapon|weapons|axe|bow|claw|crossbow|dagger|flail|mace|quiver|sceptre|shield|spear|staff|sword|wand)\b/i;
+
+function shouldIndexSourceFile(filePath) {
+  const lower = String(filePath || '').toLocaleLowerCase();
+  if (lower.startsWith('data/skills/')) return false;
+  if (lower.startsWith('data/bases/')) {
+    const category = lower.split('/').pop().replace(/\.lua$/i, '');
+    return !EXCLUDED_WEAPON_CATEGORIES.has(category);
+  }
+  if (lower.startsWith('data/mod')) {
+    return ['data/modjewel.lua', 'data/modflask.lua', 'data/modcharm.lua'].includes(lower);
+  }
+  if (['data/querymods.lua', 'data/tradesitestats.lua', 'data/rares.lua'].includes(lower)) return false;
+  return true;
+}
+
 
 function classifySource(filePath) {
   const path = String(filePath || '').toLocaleLowerCase();
@@ -29,7 +47,10 @@ function classifySource(filePath) {
 
 function chunkSourceFile(file, firstIndex) {
   const text = file.content.toString('utf8').replace(/^\uFEFF/, '');
-  const lines = text.split(/\r?\n/);
+  const sourceLines = text.split(/\r?\n/);
+  const lines = sourceLines
+    .map((value, index) => ({ value, lineNumber: index + 1 }))
+    .filter(entry => !RESTRICTED_WEAPON_TEXT.test(entry.value));
   const records = [];
   let chunk = [];
   let chunkChars = 0;
@@ -52,23 +73,26 @@ function chunkSourceFile(file, firstIndex) {
     chunkChars = 0;
   };
 
-  lines.forEach((line, index) => {
-    let remaining = line;
+  lines.forEach((entry, index) => {
+    let remaining = entry.value;
+    const lineNumber = entry.lineNumber;
     while (remaining.length > MAX_RECORD_CHARS) {
       const part = remaining.slice(0, MAX_RECORD_CHARS);
-      if (chunk.length && chunkChars + part.length + 1 > MAX_RECORD_CHARS) pushChunk(index + 1);
-      if (!chunk.length) startLine = index + 1;
+      if (chunk.length && chunkChars + part.length + 1 > MAX_RECORD_CHARS) pushChunk(lineNumber);
+      if (!chunk.length) startLine = lineNumber;
       chunk.push(part);
       chunkChars += part.length + 1;
-      pushChunk(index + 1);
+      pushChunk(lineNumber);
       remaining = remaining.slice(MAX_RECORD_CHARS);
     }
-    if (chunk.length && chunkChars + remaining.length + 1 > MAX_RECORD_CHARS) pushChunk(index);
-    if (!chunk.length) startLine = index + 1;
+    if (chunk.length && chunkChars + remaining.length + 1 > MAX_RECORD_CHARS) {
+      pushChunk(lines[index - 1]?.lineNumber || lineNumber);
+    }
+    if (!chunk.length) startLine = lineNumber;
     chunk.push(remaining);
     chunkChars += remaining.length + 1;
   });
-  pushChunk(lines.length);
+  pushChunk(sourceLines.length);
 
   return { records, nextIndex: recordIndex };
 }
@@ -81,7 +105,7 @@ function buildGameReferenceDatabase(input) {
   }
 
   const uniqueDatabase = parseUniqueItemsFromFiles(files);
-  const sourceFiles = dataFiles.filter(file => !file.path.startsWith('Data/Uniques/'));
+  const sourceFiles = dataFiles.filter(file => !file.path.startsWith('Data/Uniques/') && shouldIndexSourceFile(file.path));
   const records = [];
   const fileCounts = {};
   const groupCounts = {};
