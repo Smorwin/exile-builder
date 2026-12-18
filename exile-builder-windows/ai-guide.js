@@ -258,6 +258,41 @@
     }
   }
 
+
+  async function refreshPassiveTreeStatus() {
+    const statusNode = $('aiTreeDataStatus');
+    if (!statusNode || !bridge?.getPassiveTreeStatus) return;
+    try {
+      const status = await bridge.getPassiveTreeStatus();
+      statusNode.textContent = status?.ready
+        ? `${status.tree || 'Default'} tree · ${Number(status.nodeCount || 0).toLocaleString()} nodes · ${status.classCount || 0} classes loaded locally.`
+        : 'No passive-tree data imported yet. Choose your data.json file.';
+    } catch (error) {
+      statusNode.textContent = error.message || 'Could not check passive-tree data.';
+    }
+  }
+
+  async function importPassiveTreeData() {
+    if (!bridge?.importPassiveTreeData) {
+      $('aiTreeDataStatus').textContent = 'Tree data import is available in the Windows desktop app.';
+      return;
+    }
+    const button = $('aiImportTreeButton');
+    button.disabled = true;
+    button.textContent = 'Selecting…';
+    try {
+      const result = await bridge.importPassiveTreeData();
+      if (result?.canceled) return;
+      $('aiTreeDataStatus').textContent = `${result.tree || 'Default'} tree imported · ${Number(result.nodeCount || 0).toLocaleString()} nodes · ${result.classCount || 0} classes. Stored locally on this PC.`;
+    } catch (error) {
+      $('aiTreeDataStatus').textContent = error.message || 'Could not import passive-tree data.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Import data.json';
+      await refreshPassiveTreeStatus();
+    }
+  }
+
   async function sendMessage(textOverride) {
     if (busy) return;
     const input = $('aiInput');
@@ -281,7 +316,8 @@
     $('aiSendButton').textContent = 'Thinking…';
     const answerNode = addMessage('assistant', 'Thinking on your PC…');
     try {
-      const result = await bridge.chat({ model, messages: history, context: referenceContext() });
+      const passiveTree = await bridge.getPassiveTreeContext?.(message).catch(() => null);
+      const result = await bridge.chat({ model, messages: history, context: referenceContext(), passiveTreeContext: passiveTree ? JSON.stringify(passiveTree) : '' });
       answerNode.textContent = result.content;
       history.push({ role: 'assistant', content: result.content.slice(0, 2400) });
       while (history.length > 14) history.shift();
