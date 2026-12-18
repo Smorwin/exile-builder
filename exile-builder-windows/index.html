@@ -138,6 +138,12 @@
           <aside class="panel ai-control-panel">
             <div class="panel-title-row"><div><div class="eyebrow">LOCAL MODEL CONNECTION</div><h3>AI settings</h3></div><span class="soft-pill" id="aiStatusPill">NOT CONNECTED</span></div>
             <div class="ai-model-card"><div class="ai-model-mark">✧</div><div><b>OLLAMA LOCAL SERVICE</b><small>Runs on this PC · localhost:11434</small></div></div>
+            <div class="ai-tree-data-card">
+              <div class="ai-tree-data-heading"><b>PASSIVE TREE DATA</b><span>LOCAL FILE</span></div>
+              <p id="aiTreeDataStatus">Checking for imported data.json…</p>
+              <div class="ai-tree-data-actions"><button class="button button-quiet" id="aiImportTreeButton">Import data.json</button><button class="button button-quiet" id="aiRefreshTreeButton">Refresh status ↻</button></div>
+              <small>The selected file is copied into Exile Builder's local app data folder. It is not uploaded to a cloud service. The source labels this tree "Default" and does not state a game patch version.</small>
+            </div>
             <p class="ai-model-description">Ollama runs the models locally. Qwen 3.5 4B is the suggested starting point; choose an installed model below or download another compatible model when you need it.</p>
             <label class="field-label" for="aiModelSelect">ACTIVE LOCAL MODEL</label>
             <select id="aiModelSelect" class="field-input" aria-label="Installed Ollama models"></select>
