@@ -1,17 +1,16 @@
-# Exile Builder Desktop
+# Exile Builder 0.5.0
 
-Windows desktop project for Exile Builder. GitHub Actions reconstructs the compressed source archive on a Windows runner, validates the bundled reference data, compiles the NSIS installer and uploads the resulting EXE.
+A Windows desktop companion with an offline Path of Exile 2 reference library and an optional local AI Guide.
 
-## Build
-Every push to `master` or `main` runs the Windows x64 build. You can also start it manually from the Actions tab using **Build Windows installer**.
+## Included
+- Searchable character and ascendancy directory, glossary, selected release summaries and source attribution.
+- Local favourites and private notes with JSON backup and restore.
+- Optional AI Guide connected to Ollama at 127.0.0.1:11434. Prompts stay on the PC; no cloud AI key is required.
+- The AI Guide is restricted to non-combat reference help. It does not generate character combat builds or give gear, weapon, damage-optimization or combat advice.
 
-## Download the installer
-Open the latest successful **Build Windows installer** run in the repository's Actions tab. Download the `exile-builder-windows-installer` artifact ZIP; it contains `Exile-Builder-Setup-0.3.0.exe`.
+The Windows app source is in `exile-builder-windows/`. See its README for setup and local AI configuration.
 
-## Source archive
-The project archive is compressed with Brotli and stored in six base64 parts:
-`archive.part1.b64` through `archive.part6.b64`.
-The Actions workflow joins and decodes the parts, decompresses the tar archive with Node.js, then extracts `exile-builder-windows/`.
+## Windows installer
+Pushing to master/main runs the Windows x64 GitHub Actions build. Once the workflow completes, download the `exile-builder-windows-installer` artifact from the Actions run.
 
-## Local AI
-The desktop app has a local AI model manager and chat interface. Model weights are not embedded in the installer; the app downloads its local model when the user chooses to start the AI for the first time. See the project README in the extracted source folder for runtime, model, privacy and setup information.
+This is a fan-made companion and is not affiliated with Grinding Gear Games.
