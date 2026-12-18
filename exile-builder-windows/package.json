@@ -1,6 +1,6 @@
 {
   "name": "exile-builder-reference",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A classic-style desktop workspace for an offline Path of Exile 2 reference library with optional local Ollama AI.",
   "main": "electron/main.cjs",
   "author": "Exile Builder Community Project",
