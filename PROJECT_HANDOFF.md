@@ -6,7 +6,7 @@
 
 - Repository: https://github.com/Smorwin/exile-builder
 - Main branch: `master`
-- Current app version: **0.6.0**
+- Current app version: **0.7.0**
 - App source folder: `exile-builder-windows/`
 - Desktop framework: Electron
 - Target build: Windows x64 NSIS installer
@@ -40,7 +40,10 @@ The visual direction is the original Exile Builder dark/gold Build Studio treatm
 - Runtime: Ollama, local endpoint `http://127.0.0.1:11434`.
 - The Overview page and AI Guide both expose **Start Local AI**. The app searches PATH and common Windows install locations for `ollama.exe`, then starts `ollama serve` if no local service is already responding.
 - A running Ollama instance is reused. The app's Stop button only sends a stop request to the child process the app started; it does not stop a service started independently.
-- User chooses an already-installed model by its exact Ollama model name in AI Guide. Model files are not silently downloaded by Exile Builder.
+- Preferred model: `qwen3.5:4b` (Qwen 3.5 4B); it is a preference only and is not downloaded automatically.
+- The AI Guide lists installed models in a dropdown populated from Ollama's `/api/tags` response.
+- Users can explicitly install a model through Ollama's local `/api/pull` endpoint. The app streams status and byte progress to the UI; model identifiers are validated before use.
+- The install field defaults to `qwen3.5:4b`, with `qwen3.5:2b` described as a smaller option. Any compatible Ollama library model identifier can be entered.
 - Model selection is stored in browser localStorage under `exile-builder-ai-model-v1`.
 - The AI chat uses only local Ollama HTTP calls. There is no cloud AI provider or API key configured.
 - The Electron bridge uses `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
@@ -93,9 +96,9 @@ Pushing to `master` or `main` runs `.github/workflows/build-windows.yml`. The wo
 ## Current known limitations / next sensible tasks
 
 1. Smoke-test **Start Local AI** on a Windows machine with Ollama installed, including service already running, service stopped, Ollama missing, and no model installed.
-2. Consider improving the installed-model picker from a free-text field to a dropdown populated by the local Ollama model list.
+2. Smoke-test explicit model installation, progress updates and switching between two installed Ollama models on Windows.
 3. Expand reference coverage carefully: terminology, character roster/source metadata and complete release-journal coverage are the next safe reference-oriented areas.
-4. Add automated tests for Ollama executable detection and service lifecycle edge cases.
+4. Add automated tests for Ollama executable detection, model identifier validation and service lifecycle edge cases.
 5. Keep the root README and this handoff file synchronized whenever app architecture or version changes.
 
 Do not claim the Ollama service lifecycle was smoke-tested on a real Windows desktop unless that test is actually run. GitHub Actions packaging passing is not the same as manually testing chat with a locally installed model.
