@@ -25,6 +25,8 @@ jobs:
           node --check electron/preload.cjs
           node --check electron/passive-tree-builder.cjs
           node --test electron/passive-tree-builder.test.cjs
+          node --check electron/unique-item-data.cjs
+          node --test electron/unique-item-data.test.cjs
         working-directory: exile-builder-windows
 
       - name: Validate bundled reference data
