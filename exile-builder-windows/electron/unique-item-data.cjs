@@ -7,6 +7,11 @@ const MAX_TOTAL_UNCOMPRESSED = 36 * 1024 * 1024;
 const MAX_ENTRY_UNCOMPRESSED = 8 * 1024 * 1024;
 const MAX_DATA_FILES = 1500;
 
+const EXCLUDED_WEAPON_CATEGORIES = new Set([
+  'axe', 'bow', 'claw', 'crossbow', 'dagger', 'flail', 'mace',
+  'quiver', 'sceptre', 'shield', 'spear', 'staff', 'sword', 'wand'
+]);
+
 const crcTable = (() => {
   const table = new Uint32Array(256);
   for (let n = 0; n < 256; n += 1) {
@@ -199,10 +204,12 @@ function findGeneratedUniqueDefinitions(source) {
 function parseUniqueItemsFromFiles(files) {
   const categoryFiles = files.filter(file => {
     const canonical = file.path.replace(/^Data\//i, '');
-    return /^Uniques\/[^/]+\.lua$/i.test(canonical);
+    if (!/^Uniques\/[^/]+\.lua$/i.test(canonical)) return false;
+    const category = canonical.split('/').pop().replace(/\.lua$/i, '').toLocaleLowerCase();
+    return !EXCLUDED_WEAPON_CATEGORIES.has(category);
   });
   if (!categoryFiles.length) {
-    throw new Error('No Uniques/*.lua category files were found in this ZIP.');
+    throw new Error('No supported non-weapon Uniques/*.lua category files were found in this ZIP.');
   }
 
   const items = [];
@@ -317,5 +324,6 @@ module.exports = {
   parseLuaBlocks,
   parseUniqueItemsArchive,
   parseUniqueItemsFromFiles,
-  createUniqueItemContext
+  createUniqueItemContext,
+  EXCLUDED_WEAPON_CATEGORIES
 };
