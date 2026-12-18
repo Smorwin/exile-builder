@@ -11,7 +11,7 @@ const MAX_RECORD_CHARS = 2800;
 const MAX_CONTEXT_RECORDS = 10;
 const MAX_CONTEXT_CHARS = 26000;
 
-const RESTRICTED_WEAPON_TEXT = /\b(?:weapon|weapons|axe|bow|claw|crossbow|dagger|flail|mace|quiver|sceptre|shield|spear|staff|sword|wand)\b/i;
+const RESTRICTED_WEAPON_TEXT = /\b(?:weapon|weapons|axe|bow|claw|crossbow|dagger|flail|mace|quiver|sceptre|shield|spear|staff|sword|wand|arrow|arrows|ammunition|ammo|bolt|bolts)\b/i;
 
 function shouldIndexSourceFile(filePath) {
   const lower = String(filePath || '').toLocaleLowerCase();
