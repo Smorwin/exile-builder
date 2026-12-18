@@ -610,10 +610,14 @@
     });
     document.querySelectorAll('.nav-item[data-view]').forEach(button => {
       button.addEventListener('click', () => {
-        if (button.dataset.view === 'ai') refreshStatus();
+        if (button.dataset.view === 'ai') {
+          refreshStatus();
+          refreshPassiveTreeStatus();
+        }
       });
     });
     addMessage('assistant', 'Hi! I can help plan character builds, discuss passive skill-tree allocation ideas, explain game mechanics and use the bundled reference library. The bundled snapshot is historical and does not include a complete passive-tree database, so exact node paths may need current tree data to verify.');
     refreshStatus();
+    refreshPassiveTreeStatus();
   });
 })();
