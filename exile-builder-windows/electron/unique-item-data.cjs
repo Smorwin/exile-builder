@@ -226,7 +226,7 @@ function parseUniqueItemsArchive(input) {
 
   return {
     schemaVersion: 1,
-    sourceFormat: 'Path of Building Lua unique-item definitions',
+    sourceFormat: 'Lua unique-item category definitions',
     importedAt: new Date().toISOString(),
     declaredGamePatch: null,
     itemCount: items.length,
