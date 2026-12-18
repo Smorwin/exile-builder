@@ -15,6 +15,15 @@
 .ai-model-card b{display:block;color:#e6d8bf;font-size:10px}
 .ai-model-card small{display:block;color:#8f929b;font-size:8px;margin-top:5px}
 .ai-model-description{font-size:9px;color:#9296a0;line-height:1.6;margin:0 0 15px}
+.ai-tree-data-card{margin:12px 0 14px;padding:12px;border:1px solid #3b352b;border-radius:5px;background:#14161b}
+.ai-tree-data-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.ai-tree-data-heading b{font:8px var(--mono);letter-spacing:.8px;color:#d9c39d}
+.ai-tree-data-heading span{font:7px var(--mono);letter-spacing:.6px;color:#a6a0a0}
+.ai-tree-data-card p{font-size:8px;color:#c4c6cc;line-height:1.55;margin:0 0 9px;overflow-wrap:anywhere}
+.ai-tree-data-card small{display:block;color:#898f9a;font-size:8px;line-height:1.55;margin-top:8px}
+.ai-tree-data-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ai-tree-data-actions .button{justify-content:center}
+.ai-tree-data-card .button:disabled{opacity:.42;cursor:not-allowed}
 .ai-install-card{margin:12px 0 14px;padding:12px;border:1px solid #3b352b;border-radius:5px;background:#14161b}
 .ai-install-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .ai-install-heading b{font:8px var(--mono);letter-spacing:.8px;color:#d9c39d}
