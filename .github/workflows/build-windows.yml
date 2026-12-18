@@ -4,7 +4,7 @@ on:
     branches: [master, main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
@@ -15,33 +15,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      # One-time migration from the old compressed source archive.
-      # On later runs there are no chunks, so this step becomes a no-op.
-      - name: Materialize full project source in the repository
-        shell: pwsh
-        run: |
-          $parts = Get-ChildItem -Path . -Filter 'archive.part*.b64' | Sort-Object { [int]($_.BaseName -replace '\D','') }
-          if (-not $parts -or $parts.Count -eq 0) {
-            Write-Output 'Source is already stored as normal repository files.'
-          } else {
-            $encoded = (($parts | ForEach-Object { (Get-Content -Raw $_.FullName).Trim() }) -join '')
-            if ($encoded -notmatch '^[A-Za-z0-9+/]*={0,2}$') { throw 'Source archive contains invalid Base64 characters.' }
-            [IO.File]::WriteAllBytes('project.tar.br', [Convert]::FromBase64String($encoded))
-            node -e "const fs=require('fs');const zlib=require('zlib');fs.writeFileSync('project.tar',zlib.brotliDecompressSync(fs.readFileSync('project.tar.br')))"
-            tar -xf project.tar
-            if (-not (Test-Path 'exile-builder-windows/package.json')) { throw 'Extracted app source is missing.' }
-            # Remove temporary prototypes and stale nested workflow templates not used by v0.5.0.
-            Remove-Item 'exile-builder-windows/desktop-ai.js' -Force -ErrorAction SilentlyContinue
-            Remove-Item 'exile-builder-windows/.github-workflow-template.yml' -Force -ErrorAction SilentlyContinue
-            Remove-Item 'exile-builder-windows/.github' -Recurse -Force -ErrorAction SilentlyContinue
-            Remove-Item 'project.tar','project.tar.br' -Force -ErrorAction SilentlyContinue
-            Remove-Item 'archive.part*.b64' -Force
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add -A
-            git commit -m 'Store Exile Builder source as regular project files'
-            git push
-          }
       - name: Validate bundled reference data
         run: node validate-data.js
         working-directory: exile-builder-windows
