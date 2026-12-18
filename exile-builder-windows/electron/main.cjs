@@ -1,11 +1,14 @@
 'use strict';
 
 const { app, BrowserWindow, shell, ipcMain } = require('electron');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const OLLAMA_BASE = 'http://127.0.0.1:11434';
 const MAX_MESSAGES = 14;
 const MAX_MESSAGE_LENGTH = 2400;
+let managedOllamaProcess = null;
 
 function assertTrustedSender(event) {
   const url = event.senderFrame?.url || '';
@@ -28,16 +31,162 @@ function scopeGuard(messages) {
   }
 }
 
-ipcMain.handle('ai:get-status', async (event) => {
-  assertTrustedSender(event);
+function ollamaCandidates() {
+  const executable = process.platform === 'win32' ? 'ollama.exe' : 'ollama';
+  const directories = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  const candidates = directories.map(directory => path.join(directory, executable));
+
+  if (process.platform === 'win32') {
+    if (process.env.LOCALAPPDATA) {
+      candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'Ollama', 'ollama.exe'));
+    }
+    if (process.env.ProgramFiles) {
+      candidates.push(path.join(process.env.ProgramFiles, 'Ollama', 'ollama.exe'));
+    }
+    if (process.env['ProgramFiles(x86)']) {
+      candidates.push(path.join(process.env['ProgramFiles(x86)'], 'Ollama', 'ollama.exe'));
+    }
+  } else {
+    candidates.push('/usr/local/bin/ollama', '/opt/homebrew/bin/ollama');
+  }
+
+  return [...new Set(candidates)];
+}
+
+function findOllamaExecutable() {
+  for (const candidate of ollamaCandidates()) {
+    try {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+    } catch {
+      // Ignore inaccessible PATH entries and continue checking known locations.
+    }
+  }
+  return null;
+}
+
+function processWasStartedHere() {
+  return Boolean(managedOllamaProcess && managedOllamaProcess.exitCode === null && managedOllamaProcess.signalCode === null);
+}
+
+const pause = (milliseconds) => new Promise(resolve => setTimeout(resolve, milliseconds));
+
+async function readOllamaStatus() {
+  const executable = findOllamaExecutable();
   try {
-    const response = await fetch(`${OLLAMA_BASE}/api/tags`, { signal: AbortSignal.timeout(3500) });
-    if (!response.ok) return { online: false, message: `Ollama returned HTTP ${response.status}.` };
+    const response = await fetch(`${OLLAMA_BASE}/api/tags`, { signal: AbortSignal.timeout(1800) });
+    if (!response.ok) {
+      return {
+        online: false,
+        runtimeInstalled: Boolean(executable),
+        startedByApp: processWasStartedHere(),
+        models: [],
+        message: `Ollama returned HTTP ${response.status}.`
+      };
+    }
     const payload = await response.json();
     const models = Array.isArray(payload.models) ? payload.models.map(item => item.name).filter(Boolean) : [];
-    return { online: true, models };
+    return {
+      online: true,
+      runtimeInstalled: Boolean(executable),
+      startedByApp: processWasStartedHere(),
+      models,
+      message: 'Ollama is responding on this PC.'
+    };
   } catch {
-    return { online: false, models: [], message: 'Ollama is not responding on this PC. Start Ollama and check that its local service is running.' };
+    return {
+      online: false,
+      runtimeInstalled: Boolean(executable),
+      startedByApp: processWasStartedHere(),
+      models: [],
+      message: executable
+        ? 'Ollama is installed but its local service is stopped. Choose Start Local AI.'
+        : 'Ollama was not found. Install it first, then choose Start Local AI.'
+    };
+  }
+}
+
+ipcMain.handle('ai:get-status', async (event) => {
+  assertTrustedSender(event);
+  return readOllamaStatus();
+});
+
+ipcMain.handle('ai:start-service', async (event) => {
+  assertTrustedSender(event);
+
+  const current = await readOllamaStatus();
+  if (current.online) return { ok: true, alreadyRunning: true, status: current };
+
+  const executable = findOllamaExecutable();
+  if (!executable) {
+    return {
+      ok: false,
+      code: 'RUNTIME_MISSING',
+      message: 'Ollama was not found on this PC. Install Ollama for Windows, then return and press Start Local AI.'
+    };
+  }
+
+  if (!processWasStartedHere()) {
+    try {
+      const child = spawn(executable, ['serve'], {
+        detached: true,
+        windowsHide: true,
+        stdio: 'ignore'
+      });
+      managedOllamaProcess = child;
+      child.once('exit', () => {
+        if (managedOllamaProcess === child) managedOllamaProcess = null;
+      });
+      child.once('error', () => {
+        if (managedOllamaProcess === child) managedOllamaProcess = null;
+      });
+      await new Promise((resolve, reject) => {
+        child.once('spawn', resolve);
+        child.once('error', reject);
+      });
+      child.unref();
+    } catch (error) {
+      managedOllamaProcess = null;
+      return { ok: false, message: `Could not start Ollama: ${error.message || 'process launch failed'}` };
+    }
+  }
+
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    await pause(700);
+    const status = await readOllamaStatus();
+    if (status.online) return { ok: true, alreadyRunning: false, status };
+    if (managedOllamaProcess && managedOllamaProcess.exitCode !== null) break;
+  }
+
+  return {
+    ok: true,
+    starting: true,
+    message: 'Ollama was launched. It is still starting; use Check local connection again in a moment.',
+    status: await readOllamaStatus()
+  };
+});
+
+ipcMain.handle('ai:stop-service', async (event) => {
+  assertTrustedSender(event);
+  if (!processWasStartedHere()) {
+    return { ok: false, message: 'This app did not start the current Ollama service, so it has left it running.' };
+  }
+
+  const child = managedOllamaProcess;
+  try {
+    child.kill();
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      await pause(350);
+      if (!processWasStartedHere()) break;
+    }
+    return {
+      ok: !processWasStartedHere(),
+      message: processWasStartedHere()
+        ? 'The stop request was sent. The local process may still be shutting down.'
+        : 'The Ollama service started by Exile Builder has stopped.',
+      status: await readOllamaStatus()
+    };
+  } catch (error) {
+    return { ok: false, message: `Could not stop the local service: ${error.message || 'unknown error'}` };
   }
 });
 
@@ -89,7 +238,7 @@ function createWindow() {
     minWidth: 920,
     minHeight: 680,
     backgroundColor: '#0b0c0f',
-    title: 'Exile Builder — Reference Library',
+    title: 'Exile Builder — Local Workspace',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -114,6 +263,10 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+app.on('before-quit', () => {
+  if (processWasStartedHere()) managedOllamaProcess.kill();
 });
 
 app.on('window-all-closed', () => {
