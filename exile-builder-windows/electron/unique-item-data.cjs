@@ -12,6 +12,9 @@ const EXCLUDED_WEAPON_CATEGORIES = new Set([
   'quiver', 'sceptre', 'shield', 'spear', 'staff', 'sword', 'wand'
 ]);
 
+const RESTRICTED_WEAPON_TEXT = /\b(?:weapon|weapons|axe|bow|claw|crossbow|dagger|flail|mace|quiver|sceptre|shield|spear|staff|sword|wand|arrow|arrows|ammunition|ammo|bolt|bolts)\b/i;
+
+
 const crcTable = (() => {
   const table = new Uint32Array(256);
   for (let n = 0; n < 256; n += 1) {
@@ -228,7 +231,7 @@ function parseUniqueItemsFromFiles(files) {
     categoryCounts[category] = blocks.length;
     blocks.forEach((block, index) => {
       const item = parseItemBlock(block, category, index + 1, file.path);
-      if (item) items.push(item);
+      if (item && !RESTRICTED_WEAPON_TEXT.test(item.rawText)) items.push(item);
     });
   }
 
@@ -256,8 +259,7 @@ function parseUniqueItemsFromFiles(files) {
       'No explicit game patch version was declared by the imported archive. Variant labels are preserved exactly as supplied.'
     ],
     sourceFiles: files.filter(file => file.path.replace(/^Data\//i, '').startsWith('Uniques/Special/')).map(file => ({
-      path: file.path,
-      content: file.content.toString('utf8')
+      path: file.path
     }))
   };
 }
