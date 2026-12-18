@@ -6,7 +6,7 @@
 
 - Repository: https://github.com/Smorwin/exile-builder
 - Main branch: `master`
-- Current app version: **0.7.0**
+- Current app version: **0.7.1**
 - App source folder: `exile-builder-windows/`
 - Desktop framework: Electron
 - Target build: Windows x64 NSIS installer
@@ -46,8 +46,11 @@ The visual direction is the original Exile Builder dark/gold Build Studio treatm
 - The install field defaults to `qwen3.5:4b`, with `qwen3.5:2b` described as a smaller option. Any compatible Ollama library model identifier can be entered.
 - Model selection is stored in browser localStorage under `exile-builder-ai-model-v1`.
 - The AI chat uses only local Ollama HTTP calls. There is no cloud AI provider or API key configured.
+- Passive-tree source data is imported by the user through the AI Guide and copied to `app.getPath('userData')/passive-tree-data.json`; it is not embedded in the installer or uploaded to a cloud service.
+- The main process validates the JSON structure (`classes`, `nodes`, `classStartIndex`), indexes node IDs/names/stats/outgoing links and returns relevant node matches plus candidate graph routes for each chat request.
+- Candidate graph paths are not a complete allocation validator: ascendancy, unlock constraints and patch accuracy must be checked.
+- The supplied dataset labels itself `Default`; it has no explicit game patch version metadata.
 - The Electron bridge uses `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
-- The main-process chat handler has a scope guard and system instructions limiting the assistant to non-combat reference information.
 
 ## Reference library
 
@@ -62,9 +65,7 @@ The data is a small, historical, offline reference snapshot. It is not a live da
 
 ## Safety and product scope
 
-The assistant is a reference helper, not a combat build generator. It can discuss class and ascendancy names, high-level lore and world terminology, glossary definitions, source metadata and release-summary records.
-
-Do not reintroduce weapon or gear recommendations, damage optimization, combat tactics, combat rotations or offensive build generation. Do not promise that the current application is an automated combat build maker. The previous starter-template build planner is not integrated into this reference-first edition.
+The assistant supports character build planning and passive skill-tree questions. The imported Default tree JSON provides node IDs, names, stat descriptions and graph connections. Do not invent missing tree facts. Distinguish candidate graph routes from paths validated against all ascendancy and unlock constraints. The imported source file does not state its game patch version.
 
 ## Run and build
 
@@ -96,9 +97,9 @@ Pushing to `master` or `main` runs `.github/workflows/build-windows.yml`. The wo
 ## Current known limitations / next sensible tasks
 
 1. Smoke-test **Start Local AI** on a Windows machine with Ollama installed, including service already running, service stopped, Ollama missing, and no model installed.
-2. Smoke-test explicit model installation, progress updates and switching between two installed Ollama models on Windows.
-3. Expand reference coverage carefully: terminology, character roster/source metadata and complete release-journal coverage are the next safe reference-oriented areas.
-4. Add automated tests for Ollama executable detection, model identifier validation and service lifecycle edge cases.
+2. Smoke-test model installation, progress updates and switching between installed Ollama models on Windows.
+3. Smoke-test importing the user's passive-tree JSON, class-start lookup, node search and candidate graph routes against known examples.
+4. Add tests for invalid passive-tree files, node connectivity, class starts and unlock-constraint handling.
 5. Keep the root README and this handoff file synchronized whenever app architecture or version changes.
 
 Do not claim the Ollama service lifecycle was smoke-tested on a real Windows desktop unless that test is actually run. GitHub Actions packaging passing is not the same as manually testing chat with a locally installed model.
