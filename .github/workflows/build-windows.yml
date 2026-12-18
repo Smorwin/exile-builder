@@ -1,66 +1,47 @@
 name: Build Windows installer
-
 on:
   push:
     branches: [master, main]
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-
-      # One-time migration: turn the previously committed source archive into
-      # ordinary tracked project files. Future runs skip this step.
-      - name: Materialize project source in the repository
-        if: ${{ hashFiles('archive.part*.b64') != '' }}
+      # One-time migration from the old compressed source archive.
+      # On later runs there are no chunks, so this step becomes a no-op.
+      - name: Materialize full project source in the repository
         shell: pwsh
         run: |
-          $parts = Get-ChildItem -Path . -Filter 'archive.part*.b64' | Sort-Object { [int]($_.BaseName -replace '\\D','') }
-          if (-not $parts -or $parts.Count -lt 2) { throw 'Source archive chunks are missing.' }
-          $encoded = (($parts | ForEach-Object { (Get-Content -Raw $_.FullName).Trim() }) -join '')
-          if ($encoded -notmatch '^[A-Za-z0-9+/]*={0,2}$') { throw 'Source archive contains invalid Base64 characters.' }
-          [IO.File]::WriteAllBytes('project.tar.br', [Convert]::FromBase64String($encoded))
-          node -e "const fs=require('fs');const zlib=require('zlib');fs.writeFileSync('project.tar',zlib.brotliDecompressSync(fs.readFileSync('project.tar.br')))"
-          tar -xf project.tar
-          if (-not (Test-Path 'exile-builder-windows/package.json')) { throw 'Extracted app source is missing.' }
-          # Exclude an unused prototype and duplicate/stale nested workflow template.
-          Remove-Item 'exile-builder-windows/desktop-ai.js' -Force -ErrorAction SilentlyContinue
-          Remove-Item 'exile-builder-windows/.github-workflow-template.yml' -Force -ErrorAction SilentlyContinue
-          Remove-Item 'exile-builder-windows/.github' -Recurse -Force -ErrorAction SilentlyContinue
-          Remove-Item 'project.tar','project.tar.br' -Force -ErrorAction SilentlyContinue
-          Remove-Item 'archive.part*.b64' -Force
-          $newWorkflow = @'
-name: Build Windows installer
-
-on:
-  push:
-    branches: [master, main]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    runs-on: windows-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
+          $parts = Get-ChildItem -Path . -Filter 'archive.part*.b64' | Sort-Object { [int]($_.BaseName -replace '\D','') }
+          if (-not $parts -or $parts.Count -eq 0) {
+            Write-Output 'Source is already stored as normal repository files.'
+          } else {
+            $encoded = (($parts | ForEach-Object { (Get-Content -Raw $_.FullName).Trim() }) -join '')
+            if ($encoded -notmatch '^[A-Za-z0-9+/]*={0,2}$') { throw 'Source archive contains invalid Base64 characters.' }
+            [IO.File]::WriteAllBytes('project.tar.br', [Convert]::FromBase64String($encoded))
+            node -e "const fs=require('fs');const zlib=require('zlib');fs.writeFileSync('project.tar',zlib.brotliDecompressSync(fs.readFileSync('project.tar.br')))"
+            tar -xf project.tar
+            if (-not (Test-Path 'exile-builder-windows/package.json')) { throw 'Extracted app source is missing.' }
+            # Remove temporary prototypes and stale nested workflow templates not used by v0.5.0.
+            Remove-Item 'exile-builder-windows/desktop-ai.js' -Force -ErrorAction SilentlyContinue
+            Remove-Item 'exile-builder-windows/.github-workflow-template.yml' -Force -ErrorAction SilentlyContinue
+            Remove-Item 'exile-builder-windows/.github' -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item 'project.tar','project.tar.br' -Force -ErrorAction SilentlyContinue
+            Remove-Item 'archive.part*.b64' -Force
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -A
+            git commit -m 'Store Exile Builder source as regular project files'
+            git push
+          }
       - name: Validate bundled reference data
         run: node validate-data.js
         working-directory: exile-builder-windows
@@ -70,32 +51,6 @@ jobs:
       - name: Build Windows x64 installer
         run: npm run dist:win
         working-directory: exile-builder-windows
-      - name: Upload installer artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: exile-builder-windows-installer
-          path: exile-builder-windows/dist/*.exe
-          if-no-files-found: error
-          retention-days: 14
-'@
-          Set-Content -Path '.github/workflows/build-windows.yml' -Value $newWorkflow -Encoding utf8
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A
-          git commit -m 'Store Exile Builder source as regular project files'
-          git push
-      - name: Validate bundled reference data
-        run: node validate-data.js
-        working-directory: exile-builder-windows
-
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-        working-directory: exile-builder-windows
-
-      - name: Build Windows x64 installer
-        run: npm run dist:win
-        working-directory: exile-builder-windows
-
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
