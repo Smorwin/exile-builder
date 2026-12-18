@@ -154,5 +154,5 @@ test('returns source-backed unique, base, gem and modifier context for a query',
 test('rejects a uniques-only archive when a full Data export is required', () => {
   assert.throws(() => buildGameReferenceDatabase(makeZip({
     'Uniques/ring.lua': uniqueLua
-  })), /complete Data\/\*\.lua export/);
+  })), /No Data\\/\\*\\.lua files were found/);
 });
