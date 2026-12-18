@@ -72,14 +72,15 @@ The visual direction is the original Exile Builder dark/gold Build Studio treatm
 
 ## Full Game Data Import (0.9.0)
 
-- Users import a complete `Data.zip` archive through **Local AI Guide → Full Game Data → Import Data.zip**.
-- `electron/unique-item-data.cjs` reads the ZIP central directory, validates ranges/sizes/CRC, supports stored and deflated entries, and only decompresses `.lua` files rooted under `Data/` or `Uniques/`. Binary assets such as DDS/Zstandard files are ignored. Current limits: 64 MB archive, 36 MB aggregate Lua data, 8 MB per Lua file and 1,500 source files.
-- The ZIP's Lua code is never executed. Unique items are parsed from static `[[...]]` blocks. Eight generated unique definitions are identified separately and marked incomplete when their exact variants require runtime data.
-- `electron/game-reference-data.cjs` chunks other Lua source files into line-addressed searchable records. It indexes item bases, normal and exclusive modifiers, gems, skills, stat descriptions, minion/spectre records, crafting data and remaining available modules.
-- The supplied full archive contains 1,148 Lua source files, including 435 explicit unique-item records across 20 non-empty categories and eight generated unique definitions. Its patch version is not explicitly declared. The per-item variant labels are retained.
+- Users import `Data.zip` through **Local AI Guide → Full Game Data → Import Data.zip**.
+- `electron/unique-item-data.cjs` reads the ZIP central directory, validates ranges/sizes/CRC, supports stored and deflated entries, and only decompresses `.lua` files rooted under `Data/` or `Uniques/`. Binary assets are ignored. Current limits: 64 MB archive, 36 MB aggregate Lua data, 8 MB per Lua file and 1,500 source files.
+- The ZIP's Lua code is never executed. Unique items are parsed from static `[[...]]` blocks. Eight generated unique definitions are identified separately; incomplete runtime-generated modifier lists must not be presented as complete item data.
+- `EXCLUDED_WEAPON_CATEGORIES` filters weapon-related unique categories and bases. `RESTRICTED_WEAPON_TEXT` removes matching weapon-specific paths/lines from the wider data index. The indexed unique set is non-weapon equipment only; supported base/modifier sources and general reference records are similarly filtered.
+- `electron/game-reference-data.cjs` chunks supported Lua source files into line-addressed searchable records. It indexes non-weapon bases, supported jewel/flask/charm modifier sources, gems and general stat/mechanics sources. `Data/Skills/`, broad mixed weapon modifier sources and explicitly weapon-specific paths are not indexed.
+- The uploaded archive contains 1,148 Lua files; `sourceFileCount` in the imported database is the subset actually indexed after filtering. Its game patch version is not explicitly declared. The per-item variant labels retained in supported unique records are preserved.
 - The source archive does not contain the passive-tree node graph. Users must separately import `passive-tree-data.json` for passive node IDs and graph connections.
 - The normalized database is stored at `app.getPath('userData')/game-reference-data.json`. It is not bundled into the public repo or uploaded. Importing another full archive replaces this local index.
-- Each chat prompt queries the local records and sends up to 10 matching source chunks plus up to 8 matching unique records to Ollama. The system prompt directs the model to cite the source path, distinguish unknown patch metadata, and never invent missing modifiers or roll ranges.
+- Each chat prompt queries local records and sends up to 10 matching source chunks plus up to 8 supported unique records to Ollama. The system prompt directs the model to cite the source path, distinguish unknown patch metadata, and not invent missing modifiers or roll ranges.
 - Tests: `npm run test:game-data`; CI runs `node --test electron/game-reference-data.test.cjs` before packaging.
 ## Reference library
 
