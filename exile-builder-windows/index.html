@@ -138,10 +138,19 @@
           <aside class="panel ai-control-panel">
             <div class="panel-title-row"><div><div class="eyebrow">LOCAL MODEL CONNECTION</div><h3>AI settings</h3></div><span class="soft-pill" id="aiStatusPill">NOT CONNECTED</span></div>
             <div class="ai-model-card"><div class="ai-model-mark">✧</div><div><b>OLLAMA LOCAL SERVICE</b><small>Runs on this PC · localhost:11434</small></div></div>
-            <p class="ai-model-description">Install Ollama and download at least one model first. You can start and stop its local service from here; Exile Builder never downloads model files or sends prompts to a cloud service.</p>
-            <label class="field-label" for="aiModelName">INSTALLED MODEL NAME</label>
-            <input id="aiModelName" class="field-input" type="text" placeholder="e.g. model-name:tag" maxlength="100" autocomplete="off" />
-            <small class="ai-model-hint" id="aiModelHint">Model list not checked yet.</small>
+            <p class="ai-model-description">Ollama runs the models locally. Qwen 3.5 4B is the suggested starting point; choose an installed model below or download another compatible model when you need it.</p>
+            <label class="field-label" for="aiModelSelect">ACTIVE LOCAL MODEL</label>
+            <select id="aiModelSelect" class="field-input" aria-label="Installed Ollama models"></select>
+            <small class="ai-model-hint" id="aiModelHint">The installed model list appears after Ollama starts.</small>
+            <div class="ai-install-card">
+              <div class="ai-install-heading"><b>MODEL LIBRARY</b><span>OPTIONAL DOWNLOAD</span></div>
+              <label class="field-label" for="aiInstallModelName">INSTALL MODEL</label>
+              <input id="aiInstallModelName" class="field-input" type="text" value="qwen3.5:4b" maxlength="100" autocomplete="off" spellcheck="false" />
+              <small class="ai-model-hint">Suggested default: <b>qwen3.5:4b</b> (about 3.3–4.0 GB). Smaller option: <b>qwen3.5:2b</b>. Enter another model identifier from Ollama’s library to install a different compatible model. Downloads start only when you press the button.</small>
+              <button class="button button-primary ai-install-button" id="aiInstallModelButton" disabled>Download & install model ↓</button>
+              <progress id="aiInstallProgressBar" class="ai-install-progress-bar" max="100" value="0" hidden></progress>
+              <small class="ai-install-progress" id="aiInstallProgress" role="status" aria-live="polite">No model download in progress.</small>
+            </div>
             <div class="ai-control-actions"><button class="button button-primary" id="aiStartButton">Start Local AI</button><button class="button button-quiet" id="aiStopButton" disabled>Stop Local AI</button><button class="button button-quiet" id="aiRefreshButton">Check local connection ↻</button></div>
             <div class="ai-model-links"><a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Get Ollama ↗</a><a href="https://ollama.com/library" target="_blank" rel="noopener noreferrer">Browse models ↗</a></div>
             <div class="ai-status-line"><span class="ai-status-dot" id="aiStatusDot"></span><span id="aiStatusText">Checking local service…</span></div>
@@ -176,10 +185,10 @@
       <section class="view" id="view-settings">
         <div class="page-heading slim-heading"><div><div class="eyebrow">SYSTEM / LOCAL SETTINGS</div><h1>Library <em>Settings.</em></h1><p>Manage your private reference notes and inspect this installation.</p></div></div>
         <div class="settings-layout"><div class="panel settings-panel"><div class="panel-title-row"><div><div class="eyebrow">LOCAL WORKSPACE</div><h3>Notes & portability</h3></div></div><div class="setting-row"><div><b>Local notes</b><p>Favourites and personal notes are stored in this app’s local browser storage on this PC.</p></div><span class="soft-pill">ON DEVICE</span></div><div class="setting-row"><div><b>Export my notes</b><p>Download a JSON backup of your favourites and personal notes.</p></div><button class="button button-quiet" id="exportNotesSettings">Export JSON ⇩</button></div><div class="setting-row"><div><b>Import my notes</b><p>Restore notes from a previous Exile Builder reference-library backup.</p></div><button class="button button-quiet" id="importNotesSettings">Import JSON ⇧</button></div><div class="setting-row danger-row"><div><b>Clear local notes</b><p>Remove all favourites and personal notes from this computer. The bundled reference catalog is not changed.</p></div><button class="button button-danger" id="resetNotes">Clear notes</button></div></div>
-          <div class="panel about-panel"><div class="brand brand-static"><span class="brand-mark"><span></span><span></span><span></span></span><span><strong>EXILE</strong><small>REFERENCE LIBRARY</small></span></div><h3>Version 0.6.0</h3><p>A local-first Path of Exile 2 reference companion. The catalog works offline and records source titles and publication metadata.</p><div class="about-meta"><span>APP</span><b>WINDOWS DESKTOP</b><span>GAME DATA</span><b id="aboutGameData">1.0.0c</b><span>DATASET</span><b id="aboutDataset">1.0.0c-reference.3</b></div></div></div>
+          <div class="panel about-panel"><div class="brand brand-static"><span class="brand-mark"><span></span><span></span><span></span></span><span><strong>EXILE</strong><small>REFERENCE LIBRARY</small></span></div><h3>Version 0.7.0</h3><p>A local-first Path of Exile 2 reference companion. The catalog works offline and records source titles and publication metadata.</p><div class="about-meta"><span>APP</span><b>WINDOWS DESKTOP</b><span>GAME DATA</span><b id="aboutGameData">1.0.0c</b><span>DATASET</span><b id="aboutDataset">1.0.0c-reference.3</b></div></div></div>
       </section>
 
-      <footer class="app-footer"><span>EXILE BUILDER <i>·</i> LOCAL WORKSPACE 0.6.0</span><span>FAN-MADE COMPANION PROJECT <i>·</i> NOT AFFILIATED WITH GGG</span></footer>
+      <footer class="app-footer"><span>EXILE BUILDER <i>·</i> LOCAL WORKSPACE 0.7.0</span><span>FAN-MADE COMPANION PROJECT <i>·</i> NOT AFFILIATED WITH GGG</span></footer>
     </main>
   </div>
   <dialog id="classDialog" class="class-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div id="classDialogContent"></div></dialog>
