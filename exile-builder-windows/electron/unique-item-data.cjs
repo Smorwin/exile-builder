@@ -193,9 +193,11 @@ function findGeneratedUniqueDefinitions(source) {
     const name = match[2].trim();
     if (!name || seen.has(name)) continue;
     seen.add(name);
+    const baseType = match[3].trim();
+    if (RESTRICTED_WEAPON_TEXT.test(name + ' ' + baseType)) continue;
     generated.push({
       name,
-      baseType: match[3].trim(),
+      baseType,
       complete: false,
       definitionFile: 'Uniques/Special/Generated.lua',
       note: 'This unique is generated dynamically from external item-modifier, passive-tree or gem data that is not included in this ZIP.'
