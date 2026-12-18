@@ -110,3 +110,26 @@ jobs:
             Import your passive-tree data and Uniques.zip from the Local AI Guide. The unique archive does not declare a game patch version; dynamic unique definitions are marked incomplete.
           files: exile-builder-windows/dist/Exile-Builder-0.8.1-x64.exe
           fail_on_unmatched_files: true
+
+      - name: Publish Exile Builder 0.9.0 release
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Publish Exile Builder v0.9.0 release'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v0.9.0
+          target_commitish: ${{ github.sha }}
+          name: Exile Builder 0.9.0
+          body: |
+            Exile Builder 0.9.0 for Windows x64.
+
+            Highlights:
+            - Adds full local Data.zip import and searchable game-reference context for the local Ollama assistant.
+            - Indexes supported non-weapon unique equipment, non-weapon item bases, eligible modifiers and general game-reference records.
+            - Excludes weapon item records, weapon bases and weapon-specific source records from the searchable index.
+            - Reads Lua data as text without executing Lua and ignores binary assets.
+            - Preserves incomplete status for dynamically generated unique definitions and does not assume a game patch when the archive does not declare one.
+            - Keeps imported game data local to the PC; no archive upload or cloud AI is required.
+            - Retains separate passive-tree data import, connected candidate allocation generation and local model selection.
+
+            Import the complete Data.zip and passive-tree data.json from the Local AI Guide. The provided game-data archive does not declare an explicit game patch version. Passive-tree data remains a separate import.
+          files: exile-builder-windows/dist/Exile-Builder-0.9.0-x64.exe
+          fail_on_unmatched_files: true
