@@ -14,7 +14,7 @@ Exile Builder is a Windows desktop workspace for the Path of Exile 2 reference l
 - **JSON backup and restore:** export or import favourites and personal notes.
 - **Local AI Guide:** Qwen 3.5 4B is the preferred default, with an installed-model dropdown, explicit model downloads, visible pull progress and support for other compatible Ollama model identifiers. The assistant can also use an imported passive-tree `data.json` file for node-aware lookup and graph routes.
 - **Passive Tree Generator:** create a connected candidate allocation by selecting a class, optional ascendancy label, build focus terms and passive-point budget. The generator prioritizes imported node names and stat text, draws the allocated route, lists node IDs and exports the plan as JSON.
-- **Full Game Data Import:** import the complete `Data.zip` Lua export. It indexes unique items, item bases, regular and exclusive modifiers, gems, skills, stat descriptions, minions, spectres and other available source modules. The Local AI Guide searches relevant records for each prompt.
+- **Full Game Data Import:** import the `Data.zip` Lua export. It indexes non-weapon unique gear, non-weapon bases, eligible non-weapon modifiers and general reference data. Weapon item records, weapon bases and weapon-specific sources are excluded. The Local AI Guide searches relevant supported records for each prompt.
 - **Offline-first reference library:** the bundled catalog works without an account or internet connection.
 
 The dataset is a curated reference snapshot checked on **18 December 2026** for game version **1.0.0c**. It is not a live game-data feed, simulator or complete patch diff. The app avoids presenting unverified details as fact and does not invent missing information.
@@ -63,20 +63,20 @@ The assistant should use imported node data rather than guessing node names or e
 
 ## AI and full game-data import
 
-To give the local assistant the wider item and skill reference data:
+To give the local assistant a wider non-weapon equipment and game-reference dataset:
 
 1. Open **Local AI Guide** and choose **Import Data.zip** under Full Game Data.
 2. Select the complete archive that contains the `Data/` folder.
-3. Exile Builder reads Lua source files under `Data/`, ignores binary assets, and parses the source as text without executing Lua. It builds a searchable local index and saves it in the app's local user-data folder.
-4. Ask Exile Guide about an item, base type, modifier, gem, skill, minion or stat. Relevant source records and unique-item entries are searched locally and passed to Ollama as reference context.
+3. Exile Builder validates the ZIP, reads Lua source as text without executing it, ignores binary assets, and builds a searchable local index.
+4. Ask Exile Guide about non-weapon unique gear, non-weapon bases, supported modifiers, gems, stat descriptions or general mechanics. Relevant matching records are passed to Ollama as local reference context.
 
-The supplied archive contains **1,148 Lua source files**, including **435 explicit unique-item records** across 20 non-empty categories and eight dynamic unique definitions. The source files include item bases, regular and exclusive modifiers, gems, skill data, stat descriptions, minions, spectres, crafting and other game reference modules. Binary DDS/Zstandard assets are ignored.
+The uploaded archive contains 1,148 Lua source files. Exile Builder indexes a supported subset: non-weapon unique records, non-weapon bases, jewel/flask/charm modifier data and general reference sources after filtering weapon-specific paths and lines. Weapon item records, weapon bases and weapon-specific item/skill sources are excluded from the searchable index.
 
-The eight dynamically generated unique definitions are identified separately because some of their final variants require other data modules (especially passive-tree or modifier data). The imported source archive does not declare an explicit game patch version. Variant labels are retained as supplied; the assistant is instructed not to treat an unknown patch as current.
+Eight dynamically generated unique definitions are identified separately. Their full modifiers depend on additional runtime data and are not represented as complete item stats. The archive does not declare an explicit game patch version, so the app does not label the imported records as current for a specific patch.
 
-**The archive does not include the passive-tree node graph.** Continue importing the separate passive-tree `data.json` file under Passive Tree Data for exact node connections and allocation routes.
+**The archive does not include the passive-tree node graph.** Continue importing the separate passive-tree `data.json` file under Passive Tree Data for exact node IDs and graph connections.
 
-The normalized data index stays on this PC and is not uploaded or committed to the public repository. Importing a new Data.zip replaces the previous local game-data index. The app does not execute Lua source from the archive.
+The searchable index is stored at `app.getPath('userData')/game-reference-data.json`. It stays on this PC and is not uploaded or committed into the public repository. Importing another Data.zip replaces the previous local index.
 ## Build a Windows installer
 
 Open PowerShell in this folder and run:
