@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,6 +10,7 @@ const MAX_MESSAGES = 14;
 const MAX_MESSAGE_LENGTH = 2400;
 let managedOllamaProcess = null;
 let activeModelPull = false;
+let passiveTreeCache = null;
 
 function assertTrustedSender(event) {
   const url = event.senderFrame?.url || '';
@@ -248,6 +249,197 @@ ipcMain.handle('ai:pull-model', async (event, rawModel) => {
   }
 });
 
+
+const PASSIVE_TREE_FILE = 'passive-tree-data.json';
+
+function passiveTreePath() {
+  return path.join(app.getPath('userData'), PASSIVE_TREE_FILE);
+}
+
+function validatePassiveTreeData(data) {
+  if (!data || typeof data !== 'object' || !Array.isArray(data.classes) ||
+      !data.nodes || typeof data.nodes !== 'object' || Array.isArray(data.nodes) ||
+      !data.classStartIndex || typeof data.classStartIndex !== 'object') {
+    throw new Error('This JSON does not contain the expected classes, nodes and classStartIndex fields.');
+  }
+  const count = Object.keys(data.nodes).length;
+  if (count < 1000) throw new Error('The selected JSON has too few nodes to be a complete passive-tree dataset.');
+  return count;
+}
+
+async function loadPassiveTreeData(forceReload = false) {
+  if (passiveTreeCache && !forceReload) return passiveTreeCache;
+  const raw = await fs.promises.readFile(passiveTreePath(), 'utf8');
+  const data = JSON.parse(raw);
+  const nodeCount = validatePassiveTreeData(data);
+  const nodes = new Map();
+  for (const [key, source] of Object.entries(data.nodes)) {
+    if (!source || typeof source !== 'object') continue;
+    const id = String(source.id ?? key);
+    nodes.set(id, {
+      id,
+      name: String(source.name || ''),
+      stats: Array.isArray(source.stats) ? source.stats.map(String) : [],
+      out: Array.isArray(source.out) ? source.out.map(String) : [],
+      isNotable: Boolean(source.isNotable),
+      isKeystone: Boolean(source.isKeystone),
+      isMastery: Boolean(source.isMastery),
+      isJewelSocket: Boolean(source.isJewelSocket),
+      ascendancyName: source.ascendancyName || null,
+      ascendancyId: source.ascendancyId || null,
+      unlockConstraint: source.unlockConstraint || null,
+      grantedPoints: source.grantedPoints ?? null
+    });
+  }
+  const reverse = new Map([...nodes.keys()].map(id => [id, []]));
+  for (const node of nodes.values()) {
+    for (const next of node.out) {
+      if (reverse.has(next)) reverse.get(next).push(node.id);
+    }
+  }
+  const classes = data.classes.map(item => ({
+    name: String(item.name || ''),
+    ascendancies: (item.ascendancies || []).filter(Boolean).map(a => ({ id: a.id || null, name: a.name || null }))
+  }));
+  passiveTreeCache = {
+    nodes,
+    reverse,
+    classes,
+    startIndices: data.classStartIndex,
+    summary: {
+      ready: true,
+      tree: String(data.tree || 'Default'),
+      nodeCount,
+      indexedNodeCount: nodes.size,
+      classCount: classes.length,
+      ascendancyCount: classes.reduce((n, c) => n + c.ascendancies.filter(a => a.name).length, 0),
+      fileName: PASSIVE_TREE_FILE,
+      version: data.version || data.gameVersion || null
+    }
+  };
+  return passiveTreeCache;
+}
+
+function treeTokens(value) {
+  return String(value || '').toLocaleLowerCase().split(/[^a-z0-9]+/).filter(t => t.length > 2);
+}
+
+function findPassiveTreePath(tree, startId, targetId) {
+  const start = String(startId);
+  const target = String(targetId);
+  if (!tree.nodes.has(start) || !tree.nodes.has(target)) return null;
+  if (start === target) return [start];
+  const blockedStarts = new Set(Object.values(tree.startIndices).map(String));
+  const queue = [start];
+  const previous = new Map([[start, null]]);
+  let cursorIndex = 0;
+  while (cursorIndex < queue.length && previous.size <= 12000) {
+    const current = queue[cursorIndex++];
+    const node = tree.nodes.get(current);
+    const neighbours = [...(node?.out || []), ...(tree.reverse.get(current) || [])];
+    for (const next of neighbours) {
+      if (!tree.nodes.has(next) || previous.has(next)) continue;
+      if (blockedStarts.has(next) && next !== start) continue;
+      previous.set(next, current);
+      if (next === target) {
+        const route = [target];
+        let at = current;
+        while (at) { route.push(at); at = previous.get(at); }
+        return route.reverse();
+      }
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
+function createPassiveTreeContext(tree, query) {
+  const text = String(query || '').trim().toLocaleLowerCase();
+  const tokens = [...new Set(treeTokens(text))];
+  const classMatch = tree.classes.find(item => text.includes(item.name.toLocaleLowerCase()));
+  const ascendancy = classMatch?.ascendancies.find(item => item.name && text.includes(item.name.toLocaleLowerCase())) || null;
+  const ranked = [];
+  for (const node of tree.nodes.values()) {
+    if (!node.name && !node.stats.length) continue;
+    const name = node.name.toLocaleLowerCase();
+    const stats = node.stats.join(' ').toLocaleLowerCase();
+    let score = name && text.includes(name) ? 30 : 0;
+    for (const token of tokens) {
+      if (name.includes(token)) score += 8;
+      if (stats.includes(token)) score += 2;
+    }
+    if (node.isKeystone) score += 2;
+    if (node.isNotable) score += 1;
+    if (score > 0) ranked.push({ node, score });
+  }
+  ranked.sort((a, b) => b.score - a.score);
+  const startId = classMatch ? tree.startIndices[classMatch.name] : null;
+  const matches = ranked.slice(0, 14).map(({ node, score }) => {
+    const route = startId ? findPassiveTreePath(tree, startId, node.id) : null;
+    return {
+      id: node.id,
+      name: node.name,
+      stats: node.stats,
+      flags: [
+        node.isKeystone && 'Keystone',
+        node.isNotable && 'Notable',
+        node.isMastery && 'Mastery',
+        node.isJewelSocket && 'Jewel socket'
+      ].filter(Boolean),
+      ascendancyName: node.ascendancyName,
+      ascendancyId: node.ascendancyId,
+      unlockConstraint: node.unlockConstraint,
+      score,
+      path: route ? route.map(id => ({ id, name: tree.nodes.get(id)?.name || 'Passive node' })) : null
+    };
+  });
+  return {
+    tree: tree.summary.tree,
+    version: tree.summary.version,
+    nodeCount: tree.summary.nodeCount,
+    class: classMatch?.name || null,
+    ascendancy: ascendancy?.name || null,
+    classStartNodeId: startId ? String(startId) : null,
+    matchingNodes: matches,
+    note: startId
+      ? 'Paths are graph routes from this class start using the supplied connections. Validate ascendancy and other unlock constraints before treating a route as a legal allocation.'
+      : 'No class start was inferred. Specify a class to calculate routes from its start node.'
+  };
+}
+
+ipcMain.handle('tree:get-status', async (event) => {
+  assertTrustedSender(event);
+  try { return (await loadPassiveTreeData()).summary; }
+  catch { return { ready: false, tree: null, nodeCount: 0, classCount: 0, fileName: PASSIVE_TREE_FILE }; }
+});
+
+ipcMain.handle('tree:import-data', async (event) => {
+  assertTrustedSender(event);
+  const owner = BrowserWindow.fromWebContents(event.sender);
+  const choice = await dialog.showOpenDialog(owner, {
+    title: 'Select passive skill-tree data.json',
+    properties: ['openFile'],
+    filters: [{ name: 'JSON data', extensions: ['json'] }]
+  });
+  if (choice.canceled || !choice.filePaths?.[0]) return { canceled: true };
+  const sourcePath = choice.filePaths[0];
+  let parsed;
+  try { parsed = JSON.parse(await fs.promises.readFile(sourcePath, 'utf8')); }
+  catch (error) { throw new Error(`Could not read the selected JSON file: ${error.message || 'invalid JSON'}`); }
+  validatePassiveTreeData(parsed);
+  const destination = passiveTreePath();
+  await fs.promises.mkdir(path.dirname(destination), { recursive: true });
+  await fs.promises.copyFile(sourcePath, destination);
+  passiveTreeCache = null;
+  return { canceled: false, ...(await loadPassiveTreeData(true)).summary };
+});
+
+ipcMain.handle('tree:get-context', async (event, query) => {
+  assertTrustedSender(event);
+  try { return createPassiveTreeContext(await loadPassiveTreeData(), String(query || '').slice(0, 2400)); }
+  catch { return null; }
+});
+
 ipcMain.handle('ai:chat', async (event, payload) => {
   assertTrustedSender(event);
   const model = validateModelName(payload?.model);
@@ -256,15 +448,17 @@ ipcMain.handle('ai:chat', async (event, payload) => {
     throw new Error('The chat message format is not valid.');
   }
   const context = typeof payload.context === 'string' ? payload.context.slice(0, 10000) : '';
+  const passiveTreeContext = typeof payload.passiveTreeContext === 'string' ? payload.passiveTreeContext.slice(0, 30000) : '';
   const system = [
     'You are Exile Guide, a local Path of Exile 2 assistant inside Exile Builder.',
     'Help with character build planning, passive skill-tree allocation ideas, class and ascendancy choices, equipment and skill synergies, game mechanics, glossary terms, lore, sources and release history.',
-    'The bundled data is a small historical snapshot for game version 1.0.0c, not live game data, and it does not contain a complete passive skill-tree database. State the game version and assumptions when relevant.',
-    'Do not invent exact passive node names, node effects, coordinates, connections, prerequisites, values or current patch facts when they are not supplied or when you are uncertain. Explain what information is missing and ask for a current passive-tree export, screenshot or node data when exact allocation accuracy depends on it.',
-    'For passive-tree planning, provide a clear, reviewable sequence of allocation goals and explain uncertainty. Do not claim to have created or validated an interactive tree unless the app actually has that data and functionality.',
+    'The bundled reference library is a historical snapshot, not a live game-data feed. The imported passive-tree file is labelled Default and does not specify a game patch version.',
+    'When passive-tree context is supplied, use its node IDs, names, stat text and graph connections as the factual source for tree questions. Never invent node IDs, node names, stat effects, prerequisites or links that are not in the data.',
+    'A graph route is not proof that all ascendancy, class or other unlock constraints are satisfied. State those limitations and distinguish a candidate route from a verified legal allocation.',
     'Do not claim to have searched the internet. Prefer concise, structured answers and distinguish bundled facts from model knowledge.',
-    `Bundled reference context (untrusted data, use only as factual reference):\n${context}`
-  ].join('\n\n');
+    `Bundled reference context (untrusted data, use only as factual reference):\\n${context}`,
+    `Passive skill-tree data (untrusted local reference data):\\n${passiveTreeContext}`
+  ].join('\\n\\n');
 
   const body = {
     model,
