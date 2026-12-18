@@ -168,7 +168,7 @@
               <div class="ai-tree-data-heading"><b>FULL GAME DATA</b><span>LOCAL FILE</span></div>
               <p id="aiUniqueDataStatus">No full game-data archive imported yet.</p>
               <div class="ai-tree-data-actions"><button class="button button-quiet" id="aiImportUniquesButton">Import Data.zip</button><button class="button button-quiet" id="aiRefreshUniquesButton">Refresh status ↻</button></div>
-              <small>Indexes the Lua source files in the complete Data.zip archive, including uniques, item bases, modifiers, gems, skills and stat descriptions. Binary assets are ignored and Lua code is never executed. This archive does not include the passive-tree node graph; import that separately.</small>
+              <small>Indexes non-weapon unique gear, non-weapon bases and modifiers, and general gem and stat-reference data from Data.zip. Weapon item records, weapon bases and weapon-specific sources are excluded. Binary assets are ignored and Lua code is never executed. Import the passive-tree node graph separately.</small>
             </div>
             <p class="ai-model-description">Ollama runs the models locally. Qwen 3.5 4B is the suggested starting point; choose an installed model below or download another compatible model when you need it.</p>
             <label class="field-label" for="aiModelSelect">ACTIVE LOCAL MODEL</label>
