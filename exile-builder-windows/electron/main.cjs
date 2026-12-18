@@ -9,6 +9,7 @@ const OLLAMA_BASE = 'http://127.0.0.1:11434';
 const MAX_MESSAGES = 14;
 const MAX_MESSAGE_LENGTH = 2400;
 let managedOllamaProcess = null;
+let activeModelPull = false;
 
 function assertTrustedSender(event) {
   const url = event.senderFrame?.url || '';
@@ -187,6 +188,71 @@ ipcMain.handle('ai:stop-service', async (event) => {
     };
   } catch (error) {
     return { ok: false, message: `Could not stop the local service: ${error.message || 'unknown error'}` };
+  }
+});
+
+
+ipcMain.handle('ai:pull-model', async (event, rawModel) => {
+  assertTrustedSender(event);
+  const model = validateModelName(rawModel);
+  if (activeModelPull) throw new Error('Another model installation is already in progress.');
+  const status = await readOllamaStatus();
+  if (!status.online) throw new Error('Start Local AI before installing a model.');
+
+  activeModelPull = true;
+  const reportProgress = (update) => {
+    if (!event.sender.isDestroyed()) {
+      event.sender.send('ai:model-pull-progress', { model, ...update });
+    }
+  };
+
+  try {
+    const response = await fetch(`${OLLAMA_BASE}/api/pull`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model, stream: true })
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      throw new Error(`Ollama returned HTTP ${response.status}${detail ? `: ${detail.slice(0, 300)}` : ''}`);
+    }
+    if (!response.body) throw new Error('Ollama did not provide a model-download progress stream.');
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let pending = '';
+
+    const processLine = (line) => {
+      const value = line.trim();
+      if (!value) return;
+      let item;
+      try {
+        item = JSON.parse(value);
+      } catch {
+        throw new Error('Ollama returned an unreadable model-download update.');
+      }
+      if (item.error) throw new Error(String(item.error).slice(0, 500));
+      reportProgress({
+        status: String(item.status || 'Downloading model'),
+        completed: Number.isFinite(Number(item.completed)) ? Number(item.completed) : null,
+        total: Number.isFinite(Number(item.total)) ? Number(item.total) : null,
+        done: false
+      });
+    };
+
+    while (true) {
+      const { done, value } = await reader.read();
+      pending += decoder.decode(value || new Uint8Array(), { stream: !done });
+      const lines = pending.split('\n');
+      pending = lines.pop() || '';
+      for (const line of lines) processLine(line);
+      if (done) break;
+    }
+    if (pending.trim()) processLine(pending);
+    reportProgress({ status: 'Installation complete', completed: 1, total: 1, done: true });
+    return { ok: true, model };
+  } finally {
+    activeModelPull = false;
   }
 });
 
