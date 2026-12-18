@@ -1,4 +1,4 @@
-# Exile Builder 0.7.1
+# Exile Builder 0.8.0
 
 Exile Builder is a Windows desktop workspace for the Path of Exile 2 reference library, private notes and an optional local AI reference assistant.
 
@@ -13,6 +13,7 @@ Exile Builder is a Windows desktop workspace for the Path of Exile 2 reference l
 - **Favourites and personal notes:** save class favourites and private notes on classes or glossary entries. These stay on this PC.
 - **JSON backup and restore:** export or import favourites and personal notes.
 - **Local AI Guide:** Qwen 3.5 4B is the preferred default, with an installed-model dropdown, explicit model downloads, visible pull progress and support for other compatible Ollama model identifiers. The assistant can also use an imported passive-tree `data.json` file for node-aware lookup and graph routes.
+- **Passive Tree Generator:** create a connected candidate allocation by selecting a class, optional ascendancy label, build focus terms and passive-point budget. The generator prioritizes imported node names and stat text, draws the allocated route, lists node IDs and exports the plan as JSON.
 - **Offline-first reference library:** the bundled catalog works without an account or internet connection.
 
 The dataset is a curated reference snapshot checked on **18 December 2026** for game version **1.0.0c**. It is not a live game-data feed, simulator or complete patch diff. The app avoids presenting unverified details as fact and does not invent missing information.
@@ -53,10 +54,11 @@ The assistant can help with character build planning, passive skill-tree questio
 2. Open **Local AI Guide** and press **Import data.json** under Passive Tree Data.
 3. Select the passive-tree JSON export on your PC. Exile Builder validates it and copies it into the app's local user-data folder.
 4. Ask about a class, ascendancy, node name or passive-tree route.
+5. In **Passive Tree Generator** above the chat, select a class, optionally label the intended ascendancy, enter focus terms (for example `minions, lightning, energy shield`) and choose a point budget. Press **Generate Tree** to create a connected candidate allocation. Review its route and node list, copy the node IDs or export the plan as JSON.
 
 The imported tree is processed locally and is not uploaded to a cloud service. The included source file labels its tree **Default** and does not provide a game patch version. The AI receives relevant node IDs, names, stat text and graph connections for each request. Suggested routes are graph paths; ascendancy and other unlock constraints still need to be checked. Never treat a candidate route as verified when those conditions are unresolved.
 
-The assistant should use imported node data rather than guessing node names or effects. Model responses may still be incorrect, so review node IDs and allocation requirements before relying on a plan.
+The assistant should use imported node data rather than guessing node names or effects. The built-in generator is a local heuristic: it ranks nodes by text matches against the requested focus, then joins them to the currently allocated graph using shortest available routes. It excludes ascendancy nodes, mastery choices, multiple-choice variants and nodes with explicit unlock constraints. The selected ascendancy is recorded as build metadata; ascendancy allocations are not generated. It is not a damage simulator or a full legality validator. Model responses and generated routes may still be incorrect, so review node IDs and allocation requirements before relying on a plan.
 
 ## Build a Windows installer
 
@@ -74,7 +76,7 @@ The NSIS installer creates Start Menu and desktop shortcuts and lets you choose 
 
 ## GitHub Actions build
 
-The repository includes `.github/workflows/build-windows.yml`. Pushing to `master` or `main` triggers a Windows x64 build directly from the tracked `exile-builder-windows/` source folder. You can also run the workflow manually from the Actions tab. When the run succeeds, download the `exile-builder-windows-installer` artifact; it contains the `.exe` installer.
+The repository includes `.github/workflows/build-windows.yml`. Pushing to `master` or `main` triggers a Windows x64 build directly from the tracked `exile-builder-windows/` source folder. The workflow checks JavaScript syntax and runs the passive-tree generator unit tests before packaging. You can also run the workflow manually from the Actions tab. When the run succeeds, download the `exile-builder-windows-installer` artifact; it contains the `.exe` installer.
 
 ## Local storage and privacy
 
