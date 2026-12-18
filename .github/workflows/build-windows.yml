@@ -23,6 +23,8 @@ jobs:
           node --check game-data.js
           node --check electron/main.cjs
           node --check electron/preload.cjs
+          node --check electron/passive-tree-builder.cjs
+          node --test electron/passive-tree-builder.test.cjs
         working-directory: exile-builder-windows
 
       - name: Validate bundled reference data
