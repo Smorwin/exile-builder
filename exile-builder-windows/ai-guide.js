@@ -4,12 +4,14 @@
   const $ = (id) => document.getElementById(id);
   const bridge = window.exileDesktop;
   const MODEL_KEY = 'exile-builder-ai-model-v1';
+  const DEFAULT_MODEL = 'qwen3.5:4b';
   const history = [];
   let busy = false;
   let starting = false;
+  let pullingModel = false;
   let latestStatus = { online: false, runtimeInstalled: false, startedByApp: false, models: [] };
 
-  const readModel = () => String(localStorage.getItem(MODEL_KEY) || '').trim();
+  const readModel = () => String(localStorage.getItem(MODEL_KEY) || DEFAULT_MODEL).trim();
 
   function setStatus(status, message) {
     latestStatus = { ...latestStatus, ...status };
@@ -48,11 +50,40 @@
       button.disabled = !startedByApp || starting;
     });
     if ($('aiSendButton')) $('aiSendButton').disabled = !online || busy || !canUseSelectedModel();
+    if ($('aiInstallModelButton')) $('aiInstallModelButton').disabled = !online || pullingModel;
+  }
+
+  function populateModelSelect(models, preferred = readModel()) {
+    const select = $('aiModelSelect');
+    if (!select) return;
+    const installed = Array.isArray(models) ? models : [];
+    select.replaceChildren();
+
+    if (preferred && !installed.includes(preferred)) {
+      const missing = document.createElement('option');
+      missing.value = preferred;
+      missing.textContent = `${preferred} (not installed yet)`;
+      missing.disabled = true;
+      select.appendChild(missing);
+    }
+    if (!installed.length && !preferred) {
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'No installed models';
+      select.appendChild(placeholder);
+    }
+    installed.forEach(name => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    });
+    select.value = preferred || '';
   }
 
   function canUseSelectedModel() {
-    const model = readModel();
-    return Boolean(model && (latestStatus.models || []).some(name => name === model));
+    const model = String($('aiModelSelect')?.value || '').trim();
+    return Boolean(model && (latestStatus.models || []).includes(model));
   }
 
   function addMessage(role, text) {
@@ -99,22 +130,22 @@
       const status = await bridge.getAiStatus();
       latestStatus = status;
       const model = readModel();
-      $('aiModelName').value = model;
+      populateModelSelect(status.models || [], model);
       if (!status.online) {
         const message = status.message || (status.runtimeInstalled
           ? 'Ollama is installed. Press Start Local AI to launch the local service.'
           : 'Install Ollama, then press Start Local AI.');
-        $('aiModelHint').textContent = 'The installed model list appears after the local service starts.';
+        $('aiModelHint').textContent = 'Start Ollama to list installed models. Your preferred model is ' + model + '; install it below or choose another model after connecting.';
         setStatus(status, message);
       } else {
         const installed = status.models || [];
         $('aiModelHint').textContent = installed.length
           ? `Installed models: ${installed.join(', ')}`
-          : 'Ollama is ready, but no model is installed yet. Add one using Ollama, then refresh.';
-        const exists = installed.some(name => name === model);
+          : 'Ollama is ready, but no model is installed yet. Install Qwen below or enter another Ollama model name.';
+        const exists = installed.includes(model);
         setStatus(status, model
-          ? (exists ? `Connected. Using ${model}.` : `${model} was not found in the installed model list. Check the exact name.`)
-          : 'Connected. Enter the exact name of an installed model below.');
+          ? (exists ? `Connected. Using ${model}.` : `Preferred model ${model} is not installed yet. Install it below or choose an installed model.`)
+          : 'Connected. Choose an installed model below.');
         if ($('aiSendButton')) $('aiSendButton').disabled = !exists || busy;
       }
     } catch (error) {
@@ -164,11 +195,74 @@
     }
   }
 
+
+  function formatBytes(bytes) {
+    const value = Number(bytes);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    return value >= 1024 ** 3
+      ? `${(value / (1024 ** 3)).toFixed(1)} GB`
+      : `${Math.round(value / (1024 ** 2))} MB`;
+  }
+
+  function handleModelPullProgress(update) {
+    const progress = $('aiInstallProgress');
+    const bar = $('aiInstallProgressBar');
+    if (!progress || !bar || !update) return;
+    const completed = Number(update.completed);
+    const total = Number(update.total);
+    const hasCounts = Number.isFinite(completed) && Number.isFinite(total) && total > 0;
+    const percent = hasCounts ? Math.max(0, Math.min(100, Math.round((completed / total) * 100))) : 0;
+    bar.hidden = false;
+    bar.value = percent;
+    const detail = hasCounts ? ` · ${percent}% · ${formatBytes(completed)} / ${formatBytes(total)}` : '';
+    progress.textContent = `${update.model || 'Model'}: ${update.status || 'Working'}${detail}`;
+  }
+
+  async function installModel() {
+    const model = String($('aiInstallModelName').value || '').trim();
+    if (!model || !/^[a-zA-Z0-9._:/-]{1,100}$/.test(model)) {
+      $('aiInstallProgress').textContent = 'Enter a valid Ollama model identifier, such as qwen3.5:4b.';
+      return;
+    }
+    if (!latestStatus.online) {
+      $('aiInstallProgress').textContent = 'Start Local AI before downloading a model.';
+      return;
+    }
+    if (!bridge?.pullModel) {
+      $('aiInstallProgress').textContent = 'Model installation is available in the Windows desktop app.';
+      return;
+    }
+
+    pullingModel = true;
+    $('aiInstallProgressBar').hidden = false;
+    $('aiInstallProgressBar').value = 0;
+    $('aiInstallProgress').textContent = `Preparing to install ${model}…`;
+    $('aiInstallModelButton').textContent = 'Installing…';
+    setStatus(latestStatus, `Installing ${model} through Ollama. This may download several gigabytes.`);
+
+    let failure = '';
+    try {
+      const result = await bridge.pullModel(model);
+      if (!result?.ok) throw new Error(result?.message || 'Ollama could not install this model.');
+      localStorage.setItem(MODEL_KEY, model);
+      $('aiInstallProgressBar').value = 100;
+      $('aiInstallProgress').textContent = `${model} installed. It is now the selected model.`;
+    } catch (error) {
+      failure = error.message || 'The model installation failed.';
+      $('aiInstallProgress').textContent = failure;
+    } finally {
+      pullingModel = false;
+      $('aiInstallModelButton').textContent = 'Download & install model ↓';
+      await refreshStatus();
+      if (failure) $('aiStatusText').textContent = failure;
+    }
+  }
+
   async function sendMessage(textOverride) {
     if (busy) return;
     const input = $('aiInput');
     const message = String(textOverride ?? input.value).trim();
-    const model = String($('aiModelName').value || '').trim();
+    const model = String($('aiModelSelect').value || '').trim();
     if (!message) return;
     if (!latestStatus.online) {
       $('aiStatusText').textContent = 'Start Local AI before sending a question.';
@@ -210,12 +304,15 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    $('aiModelName').value = readModel();
-    $('aiModelName').addEventListener('change', () => {
-      localStorage.setItem(MODEL_KEY, $('aiModelName').value.trim());
+    populateModelSelect(latestStatus.models, readModel());
+    $('aiModelSelect').addEventListener('change', () => {
+      const model = $('aiModelSelect').value.trim();
+      if ((latestStatus.models || []).includes(model)) localStorage.setItem(MODEL_KEY, model);
       if ($('aiSendButton')) $('aiSendButton').disabled = !latestStatus.online || !canUseSelectedModel() || busy;
       refreshStatus();
     });
+    $('aiInstallModelButton').addEventListener('click', installModel);
+    bridge?.onModelPullProgress?.(handleModelPullProgress);
     $('aiStartButton')?.addEventListener('click', startLocalAi);
     $('homeStartAiButton')?.addEventListener('click', startLocalAi);
     $('homeStartAiPanelButton')?.addEventListener('click', startLocalAi);
