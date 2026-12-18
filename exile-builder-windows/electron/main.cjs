@@ -4,6 +4,7 @@ const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { deriveClassStartIndices, createAdjacency, findPassiveTreePath, generatePassiveTreePlan } = require('./passive-tree-builder.cjs');
 
 const OLLAMA_BASE = 'http://127.0.0.1:11434';
 const MAX_MESSAGES = 14;
@@ -258,12 +259,14 @@ function passiveTreePath() {
 
 function validatePassiveTreeData(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.classes) ||
-      !data.nodes || typeof data.nodes !== 'object' || Array.isArray(data.nodes) ||
-      !data.classStartIndex || typeof data.classStartIndex !== 'object') {
-    throw new Error('This JSON does not contain the expected classes, nodes and classStartIndex fields.');
+      !data.nodes || typeof data.nodes !== 'object' || Array.isArray(data.nodes)) {
+    throw new Error('This JSON does not contain the expected classes and nodes fields.');
   }
   const count = Object.keys(data.nodes).length;
   if (count < 1000) throw new Error('The selected JSON has too few nodes to be a complete passive-tree dataset.');
+  if (!Object.keys(deriveClassStartIndices(data)).length) {
+    throw new Error('No class start nodes were found. The file must contain a classStartIndex map or classStartIndex arrays on its node records.');
+  }
   return count;
 }
 
@@ -272,40 +275,47 @@ async function loadPassiveTreeData(forceReload = false) {
   const raw = await fs.promises.readFile(passiveTreePath(), 'utf8');
   const data = JSON.parse(raw);
   const nodeCount = validatePassiveTreeData(data);
+  const ascendancyNames = new Map();
+  for (const item of data.classes) {
+    for (const ascendancy of item.ascendancies || []) {
+      if (ascendancy?.id && ascendancy?.name) ascendancyNames.set(String(ascendancy.id), String(ascendancy.name));
+    }
+  }
   const nodes = new Map();
   for (const [key, source] of Object.entries(data.nodes)) {
     if (!source || typeof source !== 'object') continue;
-    const id = String(source.id ?? key);
+    // Graph links refer to the nodes object's keys, not source.id (which is only a display/internal label).
+    const id = String(key);
     nodes.set(id, {
       id,
+      internalId: source.id == null ? null : String(source.id),
       name: String(source.name || ''),
       stats: Array.isArray(source.stats) ? source.stats.map(String) : [],
       out: Array.isArray(source.out) ? source.out.map(String) : [],
+      in: Array.isArray(source.in) ? source.in.map(String) : [],
+      x: Number.isFinite(Number(source.x)) ? Number(source.x) : null,
+      y: Number.isFinite(Number(source.y)) ? Number(source.y) : null,
       isNotable: Boolean(source.isNotable),
       isKeystone: Boolean(source.isKeystone),
       isMastery: Boolean(source.isMastery),
       isJewelSocket: Boolean(source.isJewelSocket),
-      ascendancyName: source.ascendancyName || null,
-      ascendancyId: source.ascendancyId || null,
+      isMultipleChoiceVariant: Boolean(source.isMultipleChoiceVariant),
+      ascendancyName: source.ascendancyName || ascendancyNames.get(String(source.ascendancyId || '')) || null,
+      ascendancyId: source.ascendancyId == null ? null : String(source.ascendancyId),
       unlockConstraint: source.unlockConstraint || null,
-      grantedPoints: source.grantedPoints ?? null
+      grantedPoints: source.grantedPassivePoints ?? source.grantedPoints ?? null
     });
   }
-  const reverse = new Map([...nodes.keys()].map(id => [id, []]));
-  for (const node of nodes.values()) {
-    for (const next of node.out) {
-      if (reverse.has(next)) reverse.get(next).push(node.id);
-    }
-  }
+  const adjacency = createAdjacency(nodes);
   const classes = data.classes.map(item => ({
     name: String(item.name || ''),
     ascendancies: (item.ascendancies || []).filter(Boolean).map(a => ({ id: a.id || null, name: a.name || null }))
   }));
   passiveTreeCache = {
     nodes,
-    reverse,
+    adjacency,
     classes,
-    startIndices: data.classStartIndex,
+    startIndices: deriveClassStartIndices(data),
     summary: {
       ready: true,
       tree: String(data.tree || 'Default'),
@@ -322,35 +332,6 @@ async function loadPassiveTreeData(forceReload = false) {
 
 function treeTokens(value) {
   return String(value || '').toLocaleLowerCase().split(/[^a-z0-9]+/).filter(t => t.length > 2);
-}
-
-function findPassiveTreePath(tree, startId, targetId) {
-  const start = String(startId);
-  const target = String(targetId);
-  if (!tree.nodes.has(start) || !tree.nodes.has(target)) return null;
-  if (start === target) return [start];
-  const blockedStarts = new Set(Object.values(tree.startIndices).map(String));
-  const queue = [start];
-  const previous = new Map([[start, null]]);
-  let cursorIndex = 0;
-  while (cursorIndex < queue.length && previous.size <= 12000) {
-    const current = queue[cursorIndex++];
-    const node = tree.nodes.get(current);
-    const neighbours = [...(node?.out || []), ...(tree.reverse.get(current) || [])];
-    for (const next of neighbours) {
-      if (!tree.nodes.has(next) || previous.has(next)) continue;
-      if (blockedStarts.has(next) && next !== start) continue;
-      previous.set(next, current);
-      if (next === target) {
-        const route = [target];
-        let at = current;
-        while (at) { route.push(at); at = previous.get(at); }
-        return route.reverse();
-      }
-      queue.push(next);
-    }
-  }
-  return null;
 }
 
 function createPassiveTreeContext(tree, query) {
@@ -411,6 +392,22 @@ ipcMain.handle('tree:get-status', async (event) => {
   assertTrustedSender(event);
   try { return (await loadPassiveTreeData()).summary; }
   catch { return { ready: false, tree: null, nodeCount: 0, classCount: 0, fileName: PASSIVE_TREE_FILE }; }
+});
+
+ipcMain.handle('tree:get-options', async (event) => {
+  assertTrustedSender(event);
+  try {
+    const tree = await loadPassiveTreeData();
+    return { ready: true, tree: tree.summary.tree, version: tree.summary.version, classes: tree.classes };
+  } catch {
+    return { ready: false, tree: null, classes: [] };
+  }
+});
+
+ipcMain.handle('tree:generate', async (event, request) => {
+  assertTrustedSender(event);
+  const tree = await loadPassiveTreeData();
+  return generatePassiveTreePlan(tree, request || {});
 });
 
 ipcMain.handle('tree:import-data', async (event) => {
