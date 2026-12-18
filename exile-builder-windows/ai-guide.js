@@ -337,40 +337,43 @@
     }
   }
 
-  async function refreshUniqueItemsStatus() {
+  async function refreshGameDataStatus() {
     const statusNode = $('aiUniqueDataStatus');
-    if (!statusNode || !bridge?.getUniqueItemStatus) return;
+    if (!statusNode || !bridge?.getGameDataStatus) return;
     try {
-      const status = await bridge.getUniqueItemStatus();
+      const status = await bridge.getGameDataStatus();
       if (!status?.ready) {
-        statusNode.textContent = 'No unique-item database imported yet. Choose your Uniques.zip archive.';
+        statusNode.textContent = 'No full game-data archive imported yet. Choose your Data.zip file.';
         return;
       }
-      const patch = status.declaredGamePatch ? ` · Game data ${status.declaredGamePatch}` : ' · Patch not declared in this archive';
-      statusNode.textContent = `${Number(status.itemCount || 0).toLocaleString()} unique records · ${status.generatedItemCount || 0} generated definitions · ${status.categoryCount || 0} categories${patch}. Stored locally on this PC.`;
+      const patch = status.declaredGamePatch
+        ? ` · Game data ${status.declaredGamePatch}`
+        : ' · Game patch not declared';
+      const treeNote = status.gameTreeIncluded ? '' : ' · Passive tree graph remains a separate import';
+      statusNode.textContent = `${Number(status.fileCount || 0).toLocaleString()} Lua files · ${Number(status.recordCount || 0).toLocaleString()} indexed records · ${Number(status.uniqueItemCount || 0).toLocaleString()} unique items · ${status.generatedItemCount || 0} generated definitions${patch}${treeNote}. Stored locally on this PC.`;
     } catch (error) {
-      statusNode.textContent = error.message || 'Could not check the unique-item database.';
+      statusNode.textContent = error.message || 'Could not check the imported game data.';
     }
   }
 
-  async function importUniqueItems() {
-    if (!bridge?.importUniqueItems) {
-      $('aiUniqueDataStatus').textContent = 'Unique-item import is available in the Windows desktop app.';
+  async function importGameData() {
+    if (!bridge?.importGameData) {
+      $('aiUniqueDataStatus').textContent = 'Full game-data import is available in the Windows desktop app.';
       return;
     }
     const button = $('aiImportUniquesButton');
     button.disabled = true;
     button.textContent = 'Selecting…';
     try {
-      const result = await bridge.importUniqueItems();
+      const result = await bridge.importGameData();
       if (result?.canceled) return;
-      $('aiUniqueDataStatus').textContent = `Imported ${Number(result.itemCount || 0).toLocaleString()} unique records and ${result.generatedItemCount || 0} dynamic definitions across ${result.categoryCount || 0} categories. Stored locally on this PC.`;
+      $('aiUniqueDataStatus').textContent = `Imported ${Number(result.fileCount || 0).toLocaleString()} Lua files and ${Number(result.recordCount || 0).toLocaleString()} searchable records, including ${Number(result.uniqueItemCount || 0).toLocaleString()} unique items. Stored locally on this PC.`;
     } catch (error) {
-      $('aiUniqueDataStatus').textContent = error.message || 'Could not import the unique-item database.';
+      $('aiUniqueDataStatus').textContent = error.message || 'Could not import the full game-data archive.';
     } finally {
       button.disabled = false;
-      button.textContent = 'Import Uniques.zip';
-      await refreshUniqueItemsStatus();
+      button.textContent = 'Import Data.zip';
+      await refreshGameDataStatus();
     }
   }
 
@@ -593,15 +596,15 @@
       const passiveTree = bridge?.getPassiveTreeContext
         ? await bridge.getPassiveTreeContext(message).catch(() => null)
         : null;
-      const uniqueItems = bridge?.getUniqueItemContext
-        ? await bridge.getUniqueItemContext(message).catch(() => null)
+      const gameData = bridge?.getGameDataContext
+        ? await bridge.getGameDataContext(message).catch(() => null)
         : null;
       const result = await bridge.chat({
         model,
         messages: history,
         context: referenceContext(),
         passiveTreeContext: passiveTree ? JSON.stringify(passiveTree) : '',
-        uniqueItemContext: uniqueItems ? JSON.stringify(uniqueItems) : ''
+        gameDataContext: gameData ? JSON.stringify(gameData) : ''
       });
       answerNode.textContent = result.content;
       history.push({ role: 'assistant', content: result.content.slice(0, 2400) });
@@ -635,8 +638,8 @@
     $('aiInstallModelButton').addEventListener('click', installModel);
     $('aiImportTreeButton')?.addEventListener('click', importPassiveTreeData);
     $('aiRefreshTreeButton')?.addEventListener('click', refreshPassiveTreeStatus);
-    $('aiImportUniquesButton')?.addEventListener('click', importUniqueItems);
-    $('aiRefreshUniquesButton')?.addEventListener('click', refreshUniqueItemsStatus);
+    $('aiImportUniquesButton')?.addEventListener('click', importGameData);
+    $('aiRefreshUniquesButton')?.addEventListener('click', refreshGameDataStatus);
     $('treeBuildClass')?.addEventListener('change', populatePassiveTreeAscendancies);
     $('generatePassiveTreeButton')?.addEventListener('click', generatePassiveTree);
     $('copyPassiveTreeIds')?.addEventListener('click', copyPassiveTreeIds);
@@ -661,13 +664,13 @@
         if (button.dataset.view === 'ai') {
           refreshStatus();
           refreshPassiveTreeStatus();
-          refreshUniqueItemsStatus();
+          refreshGameDataStatus();
         }
       });
     });
     addMessage('assistant', 'Hi! I can help plan character builds, discuss passive skill-tree allocation ideas, explain game mechanics and use the bundled reference library. The bundled snapshot is historical and does not include a complete passive-tree database, so exact node paths may need current tree data to verify.');
     refreshStatus();
     refreshPassiveTreeStatus();
-    refreshUniqueItemsStatus();
+    refreshGameDataStatus();
   });
 })();
