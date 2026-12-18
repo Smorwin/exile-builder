@@ -1,7 +1,7 @@
 {
   "name": "exile-builder-reference",
-  "version": "0.5.0",
-  "description": "A local-first Path of Exile 2 reference library with optional local AI reference chat for Windows.",
+  "version": "0.6.0",
+  "description": "A classic-style desktop workspace for an offline Path of Exile 2 reference library with optional local Ollama AI.",
   "main": "electron/main.cjs",
   "author": "Exile Builder Community Project",
   "license": "MIT",
@@ -41,7 +41,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "Exile-Builder-${version}-x64.${ext}"
