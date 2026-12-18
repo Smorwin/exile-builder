@@ -350,7 +350,7 @@
         ? ` · Game data ${status.declaredGamePatch}`
         : ' · Game patch not declared';
       const treeNote = status.gameTreeIncluded ? '' : ' · Passive tree graph remains a separate import';
-      statusNode.textContent = `${Number(status.fileCount || 0).toLocaleString()} Lua files · ${Number(status.recordCount || 0).toLocaleString()} indexed records · ${Number(status.uniqueItemCount || 0).toLocaleString()} unique items · ${status.generatedItemCount || 0} generated definitions${patch}${treeNote}. Stored locally on this PC.`;
+      statusNode.textContent = `${Number(status.sourceFileCount || 0).toLocaleString()} indexed Lua files · ${Number(status.recordCount || 0).toLocaleString()} searchable records · ${Number(status.uniqueItemCount || 0).toLocaleString()} non-weapon unique items${patch}${treeNote}. Stored locally on this PC.`;
     } catch (error) {
       statusNode.textContent = error.message || 'Could not check the imported game data.';
     }
@@ -367,7 +367,7 @@
     try {
       const result = await bridge.importGameData();
       if (result?.canceled) return;
-      $('aiUniqueDataStatus').textContent = `Imported ${Number(result.fileCount || 0).toLocaleString()} Lua files and ${Number(result.recordCount || 0).toLocaleString()} searchable records, including ${Number(result.uniqueItemCount || 0).toLocaleString()} unique items. Stored locally on this PC.`;
+      $('aiUniqueDataStatus').textContent = `Indexed ${Number(result.sourceFileCount || 0).toLocaleString()} Lua files and ${Number(result.recordCount || 0).toLocaleString()} searchable records, including ${Number(result.uniqueItemCount || 0).toLocaleString()} non-weapon unique items. Stored locally on this PC.`;
     } catch (error) {
       $('aiUniqueDataStatus').textContent = error.message || 'Could not import the full game-data archive.';
     } finally {
