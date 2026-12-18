@@ -337,6 +337,43 @@
     }
   }
 
+  async function refreshUniqueItemsStatus() {
+    const statusNode = $('aiUniqueDataStatus');
+    if (!statusNode || !bridge?.getUniqueItemStatus) return;
+    try {
+      const status = await bridge.getUniqueItemStatus();
+      if (!status?.ready) {
+        statusNode.textContent = 'No unique-item database imported yet. Choose your Uniques.zip archive.';
+        return;
+      }
+      const patch = status.declaredGamePatch ? ` · Game data ${status.declaredGamePatch}` : ' · Patch not declared in this archive';
+      statusNode.textContent = `${Number(status.itemCount || 0).toLocaleString()} unique records · ${status.generatedItemCount || 0} generated definitions · ${status.categoryCount || 0} categories${patch}. Stored locally on this PC.`;
+    } catch (error) {
+      statusNode.textContent = error.message || 'Could not check the unique-item database.';
+    }
+  }
+
+  async function importUniqueItems() {
+    if (!bridge?.importUniqueItems) {
+      $('aiUniqueDataStatus').textContent = 'Unique-item import is available in the Windows desktop app.';
+      return;
+    }
+    const button = $('aiImportUniquesButton');
+    button.disabled = true;
+    button.textContent = 'Selecting…';
+    try {
+      const result = await bridge.importUniqueItems();
+      if (result?.canceled) return;
+      $('aiUniqueDataStatus').textContent = `Imported ${Number(result.itemCount || 0).toLocaleString()} unique records and ${result.generatedItemCount || 0} dynamic definitions across ${result.categoryCount || 0} categories. Stored locally on this PC.`;
+    } catch (error) {
+      $('aiUniqueDataStatus').textContent = error.message || 'Could not import the unique-item database.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Import Uniques.zip';
+      await refreshUniqueItemsStatus();
+    }
+  }
+
   function renderPassiveTreeMap(plan) {
     const svg = $('passiveTreeMap');
     if (!svg) return;
@@ -556,7 +593,16 @@
       const passiveTree = bridge?.getPassiveTreeContext
         ? await bridge.getPassiveTreeContext(message).catch(() => null)
         : null;
-      const result = await bridge.chat({ model, messages: history, context: referenceContext(), passiveTreeContext: passiveTree ? JSON.stringify(passiveTree) : '' });
+      const uniqueItems = bridge?.getUniqueItemContext
+        ? await bridge.getUniqueItemContext(message).catch(() => null)
+        : null;
+      const result = await bridge.chat({
+        model,
+        messages: history,
+        context: referenceContext(),
+        passiveTreeContext: passiveTree ? JSON.stringify(passiveTree) : '',
+        uniqueItemContext: uniqueItems ? JSON.stringify(uniqueItems) : ''
+      });
       answerNode.textContent = result.content;
       history.push({ role: 'assistant', content: result.content.slice(0, 2400) });
       while (history.length > 14) history.shift();
@@ -589,6 +635,8 @@
     $('aiInstallModelButton').addEventListener('click', installModel);
     $('aiImportTreeButton')?.addEventListener('click', importPassiveTreeData);
     $('aiRefreshTreeButton')?.addEventListener('click', refreshPassiveTreeStatus);
+    $('aiImportUniquesButton')?.addEventListener('click', importUniqueItems);
+    $('aiRefreshUniquesButton')?.addEventListener('click', refreshUniqueItemsStatus);
     $('treeBuildClass')?.addEventListener('change', populatePassiveTreeAscendancies);
     $('generatePassiveTreeButton')?.addEventListener('click', generatePassiveTree);
     $('copyPassiveTreeIds')?.addEventListener('click', copyPassiveTreeIds);
@@ -613,11 +661,13 @@
         if (button.dataset.view === 'ai') {
           refreshStatus();
           refreshPassiveTreeStatus();
+          refreshUniqueItemsStatus();
         }
       });
     });
     addMessage('assistant', 'Hi! I can help plan character builds, discuss passive skill-tree allocation ideas, explain game mechanics and use the bundled reference library. The bundled snapshot is historical and does not include a complete passive-tree database, so exact node paths may need current tree data to verify.');
     refreshStatus();
     refreshPassiveTreeStatus();
+    refreshUniqueItemsStatus();
   });
 })();
