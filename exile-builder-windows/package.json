@@ -1,0 +1,58 @@
+{
+  "name": "exile-builder-reference",
+  "version": "0.5.0",
+  "description": "A local-first Path of Exile 2 reference library with optional local AI reference chat for Windows.",
+  "main": "electron/main.cjs",
+  "author": "Exile Builder Community Project",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64",
+    "pack:win": "electron-builder --dir --win --x64",
+    "validate:data": "node validate-data.js"
+  },
+  "devDependencies": {
+    "electron": "45.8.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.exilebuilder.reference",
+    "productName": "Exile Builder",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "styles.css",
+      "app.js",
+      "ai-guide.js",
+      "game-data.js",
+      "game-data.schema.json",
+      "README.md",
+      "LICENSE",
+      "electron/**/*",
+      "package.json",
+      "!dist/**/*",
+      "!node_modules/.cache/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Exile-Builder-${version}-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Exile Builder"
+    }
+  }
+}

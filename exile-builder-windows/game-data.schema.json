@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://exile-builder.local/schema/game-reference.schema.json",
+  "title": "Exile Builder Reference Dataset",
+  "type": "object",
+  "required": ["schemaVersion", "datasetVersion", "gameVersion", "verifiedAt", "sources", "classes", "glossary", "updates"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "datasetVersion": { "type": "string" },
+    "gameVersion": { "type": "string" },
+    "verifiedAt": { "type": "string", "format": "date" },
+    "verificationLabel": { "type": "string" },
+    "playableClassCount": { "type": "integer", "minimum": 0 },
+    "ascendancyCount": { "type": "integer", "minimum": 0 },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "publisher", "kind", "note"],
+        "properties": {
+          "id": { "type": "string" }, "title": { "type": "string" }, "publisher": { "type": "string" },
+          "kind": { "type": "string" }, "publishedAt": { "type": "string", "format": "date" }, "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "releaseGroup", "releaseLabel", "summary", "ascendancies", "sourceIds"],
+        "properties": {
+          "id": { "type": "string" }, "name": { "type": "string" }, "symbol": { "type": "string" },
+          "releaseGroup": { "enum": ["early-access", "1.0"] }, "releaseLabel": { "type": "string" },
+          "summary": { "type": "string" }, "ascendancies": { "type": "array", "items": { "type": "string" } },
+          "sourceIds": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["term", "category", "definition", "sourceIds"],
+        "properties": {
+          "term": { "type": "string" }, "category": { "type": "string" },
+          "definition": { "type": "string" }, "sourceIds": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+    "updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["version", "date", "title", "summary", "sourceIds"],
+        "properties": {
+          "version": { "type": "string" }, "date": { "type": "string", "format": "date" },
+          "title": { "type": "string" }, "summary": { "type": "string" },
+          "sourceIds": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
