@@ -6,14 +6,53 @@
   const MODEL_KEY = 'exile-builder-ai-model-v1';
   const history = [];
   let busy = false;
+  let starting = false;
+  let latestStatus = { online: false, runtimeInstalled: false, startedByApp: false, models: [] };
 
   const readModel = () => String(localStorage.getItem(MODEL_KEY) || '').trim();
 
-  function setStatus(ready, message) {
-    $('aiStatusPill').textContent = ready ? 'OLLAMA CONNECTED' : 'NOT CONNECTED';
-    $('aiStatusPill').classList.toggle('ai-pill-online', ready);
-    $('aiStatusText').textContent = message;
-    $('aiSendButton').disabled = !ready || busy || !readModel();
+  function setStatus(status, message) {
+    latestStatus = { ...latestStatus, ...status };
+    const online = Boolean(latestStatus.online);
+    const runtimeInstalled = Boolean(latestStatus.runtimeInstalled);
+    const startedByApp = Boolean(latestStatus.startedByApp);
+    const pillText = starting ? 'STARTING' : online ? 'LOCAL AI READY' : runtimeInstalled ? 'SERVICE STOPPED' : 'OLLAMA MISSING';
+    const homePill = $('homeAiStatusPill');
+    const aiPill = $('aiStatusPill');
+
+    if (aiPill) {
+      aiPill.textContent = pillText;
+      aiPill.classList.toggle('ai-pill-online', online);
+      aiPill.classList.toggle('ai-pill-starting', starting);
+    }
+    const dot = $('aiStatusDot');
+    if (dot) {
+      dot.className = 'ai-status-dot' + (online ? ' online' : starting ? ' starting' : '');
+    }
+    if ($('aiStatusText')) $('aiStatusText').textContent = message;
+    if (homePill) {
+      homePill.textContent = pillText;
+      homePill.classList.toggle('ai-pill-online', online);
+      homePill.classList.toggle('ai-pill-starting', starting);
+    }
+    if ($('homeAiStatusText')) $('homeAiStatusText').textContent = message;
+
+    const startButtons = ['aiStartButton', 'homeStartAiButton', 'homeStartAiPanelButton']
+      .map($).filter(Boolean);
+    startButtons.forEach(button => {
+      button.disabled = online || starting;
+      button.textContent = starting ? 'Starting…' : online ? 'Local AI is running' : 'Start Local AI';
+    });
+    const stopButtons = ['aiStopButton', 'homeStopAiButton'].map($).filter(Boolean);
+    stopButtons.forEach(button => {
+      button.disabled = !startedByApp || starting;
+    });
+    if ($('aiSendButton')) $('aiSendButton').disabled = !online || busy || !canUseSelectedModel();
+  }
+
+  function canUseSelectedModel() {
+    const model = readModel();
+    return Boolean(model && (latestStatus.models || []).some(name => name === model));
   }
 
   function addMessage(role, text) {
@@ -51,28 +90,77 @@
 
   async function refreshStatus() {
     if (!bridge?.getAiStatus) {
-      setStatus(false, 'AI is available only in the Windows desktop build.');
+      setStatus({ online: false, runtimeInstalled: false, startedByApp: false, models: [] }, 'Local AI can be started from the Windows desktop app.');
+      $('aiModelHint').textContent = 'Desktop app connection is not available in a browser preview.';
       return;
     }
-    $('aiRefreshButton').disabled = true;
+    if ($('aiRefreshButton')) $('aiRefreshButton').disabled = true;
     try {
       const status = await bridge.getAiStatus();
+      latestStatus = status;
       const model = readModel();
       $('aiModelName').value = model;
       if (!status.online) {
-        setStatus(false, status.message || 'Start Ollama locally, then refresh.');
-        $('aiModelHint').textContent = 'No local model list available yet.';
+        const message = status.message || (status.runtimeInstalled
+          ? 'Ollama is installed. Press Start Local AI to launch the local service.'
+          : 'Install Ollama, then press Start Local AI.');
+        $('aiModelHint').textContent = 'The installed model list appears after the local service starts.';
+        setStatus(status, message);
       } else {
         const installed = status.models || [];
-        $('aiModelHint').textContent = installed.length ? `Installed: ${installed.join(', ')}` : 'Ollama is ready, but no model is installed yet.';
-        const exists = installed.some(name => name === model || name.startsWith(`${model}:`) || model.startsWith(`${name}:`));
-        setStatus(true, model ? (exists ? `Connected. Using ${model}.` : `Connected. ${model} was not found in the installed model list; check its exact name.`) : 'Connected. Enter the exact name of an installed model below.');
-        $('aiSendButton').disabled = !model || !exists || busy;
+        $('aiModelHint').textContent = installed.length
+          ? `Installed models: ${installed.join(', ')}`
+          : 'Ollama is ready, but no model is installed yet. Add one using Ollama, then refresh.';
+        const exists = installed.some(name => name === model);
+        setStatus(status, model
+          ? (exists ? `Connected. Using ${model}.` : `${model} was not found in the installed model list. Check the exact name.`)
+          : 'Connected. Enter the exact name of an installed model below.');
+        if ($('aiSendButton')) $('aiSendButton').disabled = !exists || busy;
       }
     } catch (error) {
-      setStatus(false, error.message || 'Could not check the local AI service.');
+      setStatus({ online: false }, error.message || 'Could not check the local AI service.');
     } finally {
-      $('aiRefreshButton').disabled = false;
+      if ($('aiRefreshButton')) $('aiRefreshButton').disabled = false;
+    }
+  }
+
+  async function startLocalAi() {
+    if (starting || latestStatus.online) return;
+    if (!bridge?.startAiService) {
+      setStatus({ online: false }, 'Start Local AI is available in the Windows desktop app.');
+      return;
+    }
+    starting = true;
+    setStatus(latestStatus, 'Starting Ollama locally. The first launch can take a little while.');
+    try {
+      const result = await bridge.startAiService();
+      if (!result?.ok) {
+        starting = false;
+        setStatus(result?.status || latestStatus, result?.message || 'Could not start Ollama.');
+        return;
+      }
+      if (result.starting) {
+        starting = false;
+        setStatus(result.status || latestStatus, result.message || 'Ollama is still starting. Check the connection again in a moment.');
+      } else {
+        starting = false;
+        await refreshStatus();
+      }
+    } catch (error) {
+      starting = false;
+      setStatus({ online: false }, error.message || 'Could not start the local AI service.');
+    }
+  }
+
+  async function stopLocalAi() {
+    if (!bridge?.stopAiService || !latestStatus.startedByApp) return;
+    ['aiStopButton', 'homeStopAiButton'].map($).filter(Boolean).forEach(button => { button.disabled = true; });
+    try {
+      const result = await bridge.stopAiService();
+      await refreshStatus();
+      if (result?.message && !result.ok) $('aiStatusText').textContent = result.message;
+    } catch (error) {
+      $('aiStatusText').textContent = error.message || 'Could not stop the local service.';
     }
   }
 
@@ -82,8 +170,12 @@
     const message = String(textOverride ?? input.value).trim();
     const model = String($('aiModelName').value || '').trim();
     if (!message) return;
-    if (!model) {
-      $('aiStatusText').textContent = 'Enter the exact name of an installed Ollama model first.';
+    if (!latestStatus.online) {
+      $('aiStatusText').textContent = 'Start Local AI before sending a question.';
+      return;
+    }
+    if (!model || !canUseSelectedModel()) {
+      $('aiStatusText').textContent = 'Enter the exact name of a model shown in the installed model list.';
       return;
     }
     input.value = '';
@@ -121,8 +213,14 @@
     $('aiModelName').value = readModel();
     $('aiModelName').addEventListener('change', () => {
       localStorage.setItem(MODEL_KEY, $('aiModelName').value.trim());
+      if ($('aiSendButton')) $('aiSendButton').disabled = !latestStatus.online || !canUseSelectedModel() || busy;
       refreshStatus();
     });
+    $('aiStartButton')?.addEventListener('click', startLocalAi);
+    $('homeStartAiButton')?.addEventListener('click', startLocalAi);
+    $('homeStartAiPanelButton')?.addEventListener('click', startLocalAi);
+    $('aiStopButton')?.addEventListener('click', stopLocalAi);
+    $('homeStopAiButton')?.addEventListener('click', stopLocalAi);
     $('aiRefreshButton').addEventListener('click', refreshStatus);
     $('aiSendButton').addEventListener('click', () => sendMessage());
     $('aiInput').addEventListener('keydown', event => {

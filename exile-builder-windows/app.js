@@ -71,7 +71,7 @@
   function setView(name) {
     document.querySelectorAll('.view').forEach(view => view.classList.toggle('active', view.id === `view-${name}`));
     document.querySelectorAll('.nav-item[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === name));
-    $('breadcrumbCurrent').textContent = name === 'data' ? 'DATA & SOURCES' : name === 'settings' ? 'SETTINGS & NOTES' : name === 'ai' ? 'LOCAL AI GUIDE' : 'CHARACTER CODEX';
+    $('breadcrumbCurrent').textContent = name === 'overview' ? 'OVERVIEW' : name === 'data' ? 'DATA & SOURCES' : name === 'settings' ? 'SETTINGS & NOTES' : name === 'ai' ? 'LOCAL AI GUIDE' : 'CHARACTER CODEX';
     $('sidebar').classList.remove('open');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (name === 'data') renderDataSummary();
@@ -311,6 +311,11 @@
     $('codexClassCount').textContent = String(DATA.classes.length).padStart(2, '0');
     $('codexAscCount').textContent = String(ascCount).padStart(2, '0');
     $('codexGlossaryCount').textContent = String(DATA.glossary.length).padStart(2, '0');
+    $('homeClassCount').textContent = String(DATA.classes.length).padStart(2, '0');
+    $('homeAscCount').textContent = String(ascCount).padStart(2, '0');
+    $('homeGlossaryCount').textContent = String(DATA.glossary.length).padStart(2, '0');
+    $('homeGameVersion').textContent = DATA.gameVersion;
+    $('homeDatasetVersion').textContent = `Dataset ${DATA.datasetVersion}`;
     $('codexVerified').textContent = formatDate(DATA.verifiedAt, { month: 'short', day: '2-digit' }).toUpperCase();
     $('codexDatasetVersion').textContent = `Dataset ${DATA.datasetVersion}`;
     $('headerGameVersion').textContent = DATA.gameVersion;
@@ -324,6 +329,10 @@
   }
 
   document.querySelectorAll('.nav-item[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
+  document.addEventListener('click', event => {
+    const target = event.target.closest('[data-go-view]');
+    if (target) setView(target.dataset.goView);
+  });
   $('mobileMenu').addEventListener('click', () => $('sidebar').classList.toggle('open'));
   $('referenceTabs').addEventListener('click', event => {
     const button = event.target.closest('[data-ref-tab]');
