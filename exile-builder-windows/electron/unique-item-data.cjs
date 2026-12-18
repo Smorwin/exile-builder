@@ -84,8 +84,8 @@ function unzipEntries(input) {
 
     if (!fileName || fileName.endsWith('/')) continue;
     // Only read Lua source under the known data roots. Binary assets and unrelated paths are ignored.
-    const normalizedPath = fileName.replace(/\\\\/g, '/');
-    if (!/^(?:Data\\/|Uniques\\/).+\\.lua$/i.test(normalizedPath)) continue;
+    const normalizedPath = fileName;
+    if (!/^(?:Data\/|Uniques\/).+\.lua$/i.test(normalizedPath)) continue;
     if (normalizedPath.split('/').some(part => part === '..')) throw new Error('The ZIP contains an unsafe source path.');
     if ((flags & 1) !== 0) throw new Error('Encrypted ZIP entries are not supported.');
     if (files.length >= MAX_DATA_FILES) throw new Error('The archive contains too many Lua data files.');
