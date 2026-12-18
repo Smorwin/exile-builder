@@ -1,6 +1,6 @@
 {
   "name": "exile-builder-reference",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "A classic-style desktop workspace for an offline Path of Exile 2 reference library with optional local Ollama AI.",
   "main": "electron/main.cjs",
   "author": "Exile Builder Community Project",
@@ -13,7 +13,8 @@
     "validate:data": "node validate-data.js",
     "test:tree": "node --test electron/passive-tree-builder.test.cjs",
     "test:items": "node --test electron/unique-item-data.test.cjs",
-    "test": "npm run test:tree && npm run test:items"
+    "test": "npm run test:tree && npm run test:items && npm run test:game-data",
+    "test:game-data": "node --test electron/game-reference-data.test.cjs"
   },
   "devDependencies": {
     "electron": "45.8.1",
