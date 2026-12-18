@@ -134,6 +134,26 @@
 
       <section class="view" id="view-ai">
         <div class="page-heading slim-heading"><div><div class="eyebrow">LOCAL ASSISTANT / BUILD PLANNING & GAME REFERENCE</div><h1>Exile <em>Guide.</em></h1><p>Ask about character builds, passive skill-tree allocation, game mechanics, classes and the bundled reference library.</p></div><span class="version-large">LOCAL <b>AI</b></span></div>
+        <section class="panel passive-tree-builder" aria-labelledby="passiveTreeBuilderTitle">
+          <div class="passive-tree-builder-head">
+            <div><div class="eyebrow">LOCAL GRAPH OPTIMIZER</div><h2 id="passiveTreeBuilderTitle">Passive Tree Generator</h2><p>Build a connected candidate allocation from your imported tree data. Describe the stats and mechanics you want to prioritize.</p></div>
+            <span class="soft-pill">ON DEVICE</span>
+          </div>
+          <div class="passive-tree-builder-controls">
+            <label class="tree-field"><span>CHARACTER CLASS</span><select id="treeBuildClass" class="field-input" disabled><option value="">Import tree data first</option></select></label>
+            <label class="tree-field"><span>ASCENDANCY</span><select id="treeBuildAscendancy" class="field-input" disabled><option value="">Not selected</option></select></label>
+            <label class="tree-field tree-focus-field"><span>BUILD FOCUS / PRIORITIES</span><input id="treeBuildFocus" class="field-input" type="text" maxlength="160" placeholder="e.g. minions, lightning spells, energy shield" autocomplete="off" /></label>
+            <label class="tree-field tree-points-field"><span>PASSIVE POINTS</span><input id="treeBuildPoints" class="field-input" type="number" min="1" max="160" step="1" value="80" /></label>
+            <button class="button button-primary tree-generate-button" id="generatePassiveTreeButton" disabled>Generate Tree ↗</button>
+          </div>
+          <p class="passive-tree-builder-status" id="passiveTreeBuilderStatus" role="status" aria-live="polite">Import your passive-tree data.json in the Local AI Guide panel to enable generation.</p>
+          <div class="passive-tree-build-result" id="passiveTreeBuildResult" hidden>
+            <div class="passive-tree-result-head"><div><div class="eyebrow">GENERATED ALLOCATION</div><h3 id="passiveTreeBuildSummary">Your passive tree plan</h3><p id="passiveTreeBuildMeta"></p></div><div class="passive-tree-export-actions"><button class="button button-quiet" id="copyPassiveTreeIds">Copy node IDs</button><button class="button button-quiet" id="exportPassiveTreePlan">Export JSON ↓</button></div></div>
+            <div class="passive-tree-map-wrap"><div class="passive-tree-map-label">CONNECTED NODE ROUTE</div><svg id="passiveTreeMap" role="img" aria-label="Diagram of the generated connected passive node route" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet"></svg></div>
+            <div class="passive-tree-node-list-wrap"><div class="passive-tree-map-label">ALLOCATED NODES · IN ROUTE ORDER</div><ol class="passive-tree-node-list" id="passiveTreeNodeList"></ol></div>
+            <div class="passive-tree-plan-notes" id="passiveTreePlanNotes"></div>
+          </div>
+        </section>
         <div class="ai-layout">
           <aside class="panel ai-control-panel">
             <div class="panel-title-row"><div><div class="eyebrow">LOCAL MODEL CONNECTION</div><h3>AI settings</h3></div><span class="soft-pill" id="aiStatusPill">NOT CONNECTED</span></div>
