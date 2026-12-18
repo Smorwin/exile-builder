@@ -2,9 +2,10 @@
 
 const zlib = require('node:zlib');
 
-const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024;
-const MAX_TOTAL_UNCOMPRESSED = 8 * 1024 * 1024;
-const MAX_ENTRY_UNCOMPRESSED = 2 * 1024 * 1024;
+const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
+const MAX_TOTAL_UNCOMPRESSED = 36 * 1024 * 1024;
+const MAX_ENTRY_UNCOMPRESSED = 8 * 1024 * 1024;
+const MAX_DATA_FILES = 1500;
 
 const crcTable = (() => {
   const table = new Uint32Array(256);
@@ -32,7 +33,7 @@ function safeRange(buffer, offset, length, label) {
 function unzipEntries(input) {
   const buffer = Buffer.isBuffer(input) ? input : Buffer.from(input || []);
   if (!buffer.length || buffer.length > MAX_ARCHIVE_BYTES) {
-    throw new Error('The ZIP archive is empty or larger than the 20 MB import limit.');
+    throw new Error('The ZIP archive is empty or larger than the 64 MB import limit.');
   }
 
   const minEocd = Math.max(0, buffer.length - 65557);
@@ -82,13 +83,18 @@ function unzipEntries(input) {
     cursor += 46 + fileNameLength + extraLength + commentLength;
 
     if (!fileName || fileName.endsWith('/')) continue;
+    // Only read Lua source under the known data roots. Binary assets and unrelated paths are ignored.
+    const normalizedPath = fileName.replace(/\\\\/g, '/');
+    if (!/^(?:Data\\/|Uniques\\/).+\\.lua$/i.test(normalizedPath)) continue;
+    if (normalizedPath.split('/').some(part => part === '..')) throw new Error('The ZIP contains an unsafe source path.');
     if ((flags & 1) !== 0) throw new Error('Encrypted ZIP entries are not supported.');
+    if (files.length >= MAX_DATA_FILES) throw new Error('The archive contains too many Lua data files.');
     if (uncompressedSize > MAX_ENTRY_UNCOMPRESSED) {
-      throw new Error('The archive contains a file larger than the 2 MB per-file import limit.');
+      throw new Error('The archive contains a Lua file larger than the 8 MB per-file import limit.');
     }
     totalUncompressed += uncompressedSize;
     if (totalUncompressed > MAX_TOTAL_UNCOMPRESSED) {
-      throw new Error('The archive expands beyond the 8 MB total import limit.');
+      throw new Error('The Lua files expand beyond the 36 MB total import limit.');
     }
 
     safeRange(buffer, localHeaderOffset, 30, 'local file header');
@@ -190,11 +196,11 @@ function findGeneratedUniqueDefinitions(source) {
   return generated;
 }
 
-function parseUniqueItemsArchive(input) {
-  const files = unzipEntries(input);
-  const categoryFiles = files.filter(file =>
-    /^Uniques\/[^/]+\.lua$/i.test(file.path) && !file.path.endsWith('/')
-  );
+function parseUniqueItemsFromFiles(files) {
+  const categoryFiles = files.filter(file => {
+    const canonical = file.path.replace(/^Data\//i, '');
+    return /^Uniques\/[^/]+\.lua$/i.test(canonical);
+  });
   if (!categoryFiles.length) {
     throw new Error('No Uniques/*.lua category files were found in this ZIP.');
   }
@@ -203,7 +209,8 @@ function parseUniqueItemsArchive(input) {
   const categoryCounts = {};
   const emptyCategories = [];
   for (const file of categoryFiles.sort((a, b) => a.path.localeCompare(b.path))) {
-    const category = file.path.split('/').pop().replace(/\.lua$/i, '').toLocaleLowerCase();
+    const canonical = file.path.replace(/^Data\//i, '');
+    const category = canonical.split('/').pop().replace(/\.lua$/i, '').toLocaleLowerCase();
     const source = file.content.toString('utf8').replace(/^\uFEFF/, '');
     if (!source.includes('return')) continue;
     const blocks = parseLuaBlocks(source);
@@ -220,7 +227,7 @@ function parseUniqueItemsArchive(input) {
 
   if (!items.length) throw new Error('The ZIP was readable, but no unique-item records were found.');
 
-  const specialFile = files.find(file => file.path === 'Uniques/Special/Generated.lua');
+  const specialFile = files.find(file => file.path.replace(/^Data\//i, '') === 'Uniques/Special/Generated.lua');
   const generatedSource = specialFile ? specialFile.content.toString('utf8') : '';
   const generatedItems = findGeneratedUniqueDefinitions(generatedSource);
 
@@ -237,15 +244,19 @@ function parseUniqueItemsArchive(input) {
     items,
     generatedItems,
     notes: [
-      'The original ZIP contains static category records and retains each entry’s full raw modifier text, variant labels, tags, base type and available drop-source lines.',
-      'Generated uniques are listed separately because their complete variant modifiers are assembled at runtime from external item-modifier, passive-tree or gem datasets not present in this ZIP.',
+      'Static unique records retain raw modifier text, variant labels, tags, base types and available drop-source lines.',
+      'Generated uniques are listed separately because complete variants can depend on external passive-tree, modifier or gem datasets.',
       'No explicit game patch version was declared by the imported archive. Variant labels are preserved exactly as supplied.'
     ],
-    sourceFiles: files.filter(file => file.path.startsWith('Uniques/Special/')).map(file => ({
+    sourceFiles: files.filter(file => file.path.replace(/^Data\//i, '').startsWith('Uniques/Special/')).map(file => ({
       path: file.path,
       content: file.content.toString('utf8')
     }))
   };
+}
+
+function parseUniqueItemsArchive(input) {
+  return parseUniqueItemsFromFiles(unzipEntries(input));
 }
 
 function tokenize(value) {
@@ -305,5 +316,6 @@ module.exports = {
   unzipEntries,
   parseLuaBlocks,
   parseUniqueItemsArchive,
+  parseUniqueItemsFromFiles,
   createUniqueItemContext
 };
