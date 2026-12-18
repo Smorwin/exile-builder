@@ -99,7 +99,7 @@ test('normalizes static unique entries and preserves their raw modifier data', (
   const archive = makeZip({
     'Uniques/amulet.lua': sampleItems,
     'Uniques/axe.lua': '-- empty category\nreturn {}',
-    'Uniques/Special/Generated.lua': 'local generated = {\n  "Generated Charm",\n  "Prismatic Base",\n}',
+    'Uniques/Special/Generated.lua': 'local against = {\n  "Generated Charm",\n  "Prismatic Base",\n}',
     'Uniques/Special/New.lua': 'data.uniques.new = {}'
   });
   const database = parseUniqueItemsArchive(archive);
@@ -116,7 +116,7 @@ test('normalizes static unique entries and preserves their raw modifier data', (
 test('returns relevant items and distinguishes dynamic generated records', () => {
   const database = parseUniqueItemsArchive(makeZip({
     'Uniques/amulet.lua': sampleItems,
-    'Uniques/Special/Generated.lua': 'local generated = {\n  "Generated Charm",\n  "Prismatic Base",\n}'
+    'Uniques/Special/Generated.lua': 'local against = {\n  "Generated Charm",\n  "Prismatic Base",\n}'
   }));
   const context = createUniqueItemContext(database, 'lightning mana', 5);
   assert.equal(context.matchingItems[0].name, 'Storm Pendant');
