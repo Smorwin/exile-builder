@@ -15,6 +15,7 @@ const RESTRICTED_WEAPON_TEXT = /\b(?:weapon|weapons|axe|bow|claw|crossbow|dagger
 
 function shouldIndexSourceFile(filePath) {
   const lower = String(filePath || '').toLocaleLowerCase();
+  if (RESTRICTED_WEAPON_TEXT.test(lower)) return false;
   if (lower.startsWith('data/skills/')) return false;
   if (lower.startsWith('data/bases/')) {
     const category = lower.split('/').pop().replace(/\.lua$/i, '');
