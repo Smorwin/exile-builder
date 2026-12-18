@@ -6,7 +6,7 @@
 
 - Repository: https://github.com/Smorwin/exile-builder
 - Main branch: `master`
-- Current app version: **0.7.1**
+- Current app version: **0.8.0**
 - App source folder: `exile-builder-windows/`
 - Desktop framework: Electron
 - Target build: Windows x64 NSIS installer
@@ -17,7 +17,7 @@
 
 Exile Builder is currently a classic-style desktop workspace built around a searchable, offline game reference library, private user notes and an optional local AI reference assistant.
 
-The visual direction is the original Exile Builder dark/gold Build Studio treatment: left sidebar, hero/overview dashboard, compact metric cards, quick-start panel and restrained gold accents. The current landing page restores this visual rhythm without restoring unsupported build-generation features.
+The visual direction is the original Exile Builder dark/gold Build Studio treatment: left sidebar, hero/overview dashboard, compact metric cards, quick-start panel and restrained gold accents. The Local AI Guide now includes a deterministic Passive Tree Generator that creates connected candidate allocations from imported node data.
 
 ## Main source files
 
@@ -30,7 +30,9 @@ The visual direction is the original Exile Builder dark/gold Build Studio treatm
 | `exile-builder-windows/game-data.js` | Bundled reference snapshot |
 | `exile-builder-windows/game-data.schema.json` | Reference-data schema |
 | `exile-builder-windows/validate-data.js` | Offline dataset validator |
-| `exile-builder-windows/electron/main.cjs` | Electron main process, Ollama discovery/start/stop/status and local chat IPC |
+| `exile-builder-windows/electron/main.cjs` | Electron main process, Ollama discovery/start/stop/status, passive-tree import and generator IPC |
+| `exile-builder-windows/electron/passive-tree-builder.cjs` | Class-start derivation, graph adjacency, shortest-path search and focus-ranked passive allocation generator |
+| `exile-builder-windows/electron/passive-tree-builder.test.cjs` | Node built-in unit tests for class starts, graph links and generated allocations |
 | `exile-builder-windows/electron/preload.cjs` | Small, context-isolated bridge exposed to the UI |
 | `exile-builder-windows/package.json` | Dependencies, scripts, app packaging metadata |
 | `.github/workflows/build-windows.yml` | Windows CI build and installer artifact upload |
@@ -47,10 +49,22 @@ The visual direction is the original Exile Builder dark/gold Build Studio treatm
 - Model selection is stored in browser localStorage under `exile-builder-ai-model-v1`.
 - The AI chat uses only local Ollama HTTP calls. There is no cloud AI provider or API key configured.
 - Passive-tree source data is imported by the user through the AI Guide and copied to `app.getPath('userData')/passive-tree-data.json`; it is not embedded in the installer or uploaded to a cloud service.
-- The main process validates the JSON structure (`classes`, `nodes`, `classStartIndex`), indexes node IDs/names/stats/outgoing links and returns relevant node matches plus candidate graph routes for each chat request.
+- The main process validates the JSON structure (`classes`, `nodes`) and derives class starts either from a top-level `classStartIndex` object or the per-node `classStartIndex` arrays used by the supplied export format.
+- Graph identity is the key in `data.nodes`; `node.id` is retained separately as an internal/display label because `out` and `in` links reference the node-map keys. Adjacency is built symmetrically from both `out` and `in` arrays.
+- Node positions (`x`, `y`), ascendancy IDs, mastery flags, multiple-choice flags and explicit unlock constraints are retained in the local index.
 - Candidate graph paths are not a complete allocation validator: ascendancy, unlock constraints and patch accuracy must be checked.
 - The supplied dataset labels itself `Default`; it has no explicit game patch version metadata.
 - The Electron bridge uses `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
+
+## Passive Tree Generator (0.8.0)
+
+- Available in the Local AI Guide above the chat panel. It does not require the Ollama service; it runs in the Electron main process using the imported local tree file.
+- Inputs: character class, optional ascendancy label, free-text build focus and a point budget from 1 to 160.
+- The generator tokenizes focus terms, scores node names and stat text, adds small notable/keystone bonuses, then greedily adds the highest-efficiency candidate path reachable from the already allocated graph.
+- Each allocated node records the key-based node ID, source internal ID, stat text, matched focus terms, coordinates and the node it connects from. The UI draws the route and lists allocations in order; users can copy IDs or export the plan to JSON.
+- The selected ascendancy is metadata only. The generator deliberately excludes ascendancy nodes, mastery choices, multiple-choice variants and any node with an explicit unlock constraint. It does not simulate skill/weapon requirements, quest unlocks, damage output, defensive outcomes, jewel effects or all game allocation rules.
+- Plans are heuristic candidate allocations, not guaranteed optimal builds or verified legal trees. The imported dataset labels itself `Default` and does not provide an explicit game patch version.
+- Run the generator tests from `exile-builder-windows/` with `npm run test:tree`. Windows CI also runs these tests before packaging.
 
 ## Reference library
 
@@ -98,9 +112,9 @@ Pushing to `master` or `main` runs `.github/workflows/build-windows.yml`. The wo
 
 1. Smoke-test **Start Local AI** on a Windows machine with Ollama installed, including service already running, service stopped, Ollama missing, and no model installed.
 2. Smoke-test model installation, progress updates and switching between installed Ollama models on Windows.
-3. Smoke-test importing the user's passive-tree JSON, class-start lookup, node search and candidate graph routes against known examples.
-4. Add tests for invalid passive-tree files, node connectivity, class starts and unlock-constraint handling.
-5. Keep the root README and this handoff file synchronized whenever app architecture or version changes.
+3. Smoke-test importing the user's passive-tree JSON, class-start lookup, node search and generated routes on a Windows desktop.
+4. Test generation against additional imported tree versions, especially class-specific branches, special unlock mechanics and point budgets where some requested points cannot be placed.
+5. Keep the root README, app README and this handoff file synchronized whenever app architecture or version changes.
 
 Do not claim the Ollama service lifecycle was smoke-tested on a real Windows desktop unless that test is actually run. GitHub Actions packaging passing is not the same as manually testing chat with a locally installed model.
 
@@ -108,4 +122,4 @@ Do not claim the Ollama service lifecycle was smoke-tested on a real Windows des
 
 Paste this into a new conversation after attaching or linking this repository:
 
-> Please read `PROJECT_HANDOFF.md` first, then inspect the current `master` branch and relevant source files before making changes. Continue Exile Builder from its current repository state. Preserve the restored classic dark/gold workspace and local Start Local AI flow, keep the reference library intact, and update this handoff whenever architecture or version changes.
+> Please read `PROJECT_HANDOFF.md` first, then inspect the current `master` branch and relevant source files before making changes. Continue Exile Builder from its current repository state. Preserve the classic dark/gold workspace and local Start Local AI flow, keep the reference library intact, build on the imported-data Passive Tree Generator, and update this handoff whenever architecture or version changes.
