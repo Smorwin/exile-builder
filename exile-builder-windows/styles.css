@@ -229,3 +229,12 @@
 .passive-tree-plan-notes p{font-size:8px;line-height:1.55;color:#858d99;border-left:2px solid #564832;padding:3px 8px;margin:0}
 @media(max-width:1050px){.passive-tree-builder-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.tree-focus-field{grid-column:1/-1}.tree-generate-button{width:100%}}
 @media(max-width:650px){.passive-tree-builder{padding:14px}.passive-tree-builder-head,.passive-tree-result-head{flex-direction:column;align-items:stretch}.passive-tree-builder-controls{grid-template-columns:1fr}.tree-focus-field{grid-column:auto}.passive-tree-export-actions{display:grid;grid-template-columns:1fr 1fr}#passiveTreeMap{height:245px}.passive-tree-node-list{grid-template-columns:1fr}.passive-tree-plan-notes{grid-template-columns:1fr}}
+
+
+/* Local unique-item database import */
+.ai-unique-data-card{margin-top:11px;padding:12px;border:1px solid #3b3d43;border-radius:4px;background:linear-gradient(145deg,#191b21,#14171d)}
+.ai-unique-data-card>p{font-size:8px;line-height:1.55;color:#c5b99f;margin:8px 0}
+.ai-unique-data-card>small{display:block;color:#828a96;font-size:7px;line-height:1.55;margin-top:8px}
+.ai-unique-data-card .ai-tree-data-actions{display:flex;flex-wrap:wrap;gap:6px}
+.ai-unique-data-card .ai-tree-data-actions .button{font-size:7px;padding:7px 8px;justify-content:center}
+@media(max-width:600px){.ai-unique-data-card .ai-tree-data-actions{display:grid;grid-template-columns:1fr 1fr}.ai-unique-data-card .ai-tree-data-actions .button{width:100%}}
