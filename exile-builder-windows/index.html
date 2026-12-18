@@ -164,6 +164,12 @@
               <div class="ai-tree-data-actions"><button class="button button-quiet" id="aiImportTreeButton">Import data.json</button><button class="button button-quiet" id="aiRefreshTreeButton">Refresh status ↻</button></div>
               <small>The selected file is copied into Exile Builder's local app data folder. It is not uploaded to a cloud service. The source labels this tree "Default" and does not state a game patch version.</small>
             </div>
+            <div class="ai-unique-data-card">
+              <div class="ai-tree-data-heading"><b>UNIQUE ITEM DATABASE</b><span>LOCAL FILE</span></div>
+              <p id="aiUniqueDataStatus">No unique-item database imported yet.</p>
+              <div class="ai-tree-data-actions"><button class="button button-quiet" id="aiImportUniquesButton">Import Uniques.zip</button><button class="button button-quiet" id="aiRefreshUniquesButton">Refresh status ↻</button></div>
+              <small>Imports the item records directly from the ZIP without running its Lua scripts. Static item modifiers and variant labels are retained. Dynamic generated uniques are identified separately when their full stats require other game-data modules.</small>
+            </div>
             <p class="ai-model-description">Ollama runs the models locally. Qwen 3.5 4B is the suggested starting point; choose an installed model below or download another compatible model when you need it.</p>
             <label class="field-label" for="aiModelSelect">ACTIVE LOCAL MODEL</label>
             <select id="aiModelSelect" class="field-input" aria-label="Installed Ollama models"></select>
