@@ -172,7 +172,7 @@ function findGeneratedUniqueDefinitions(source) {
   const generated = [];
   const seen = new Set();
   const allowedVariables = new Set(['against', 'fromNothing', 'prism', 'megalomaniac', 'fleshCrucible', 'kulemak', 'heart', 'loreweave']);
-  const pattern = /local\\s+([A-Za-z0-9_]+)\\s*=\\s*\\{\\s*"([^"]+)"\\s*,\\s*"([^"]+)"/g;
+  const pattern = /local\s+([A-Za-z0-9_]+)\s*=\s*\{\s*"([^"]+)"\s*,\s*"([^"]+)"/g;
   let match;
   while ((match = pattern.exec(String(source || ''))) !== null) {
     if (!allowedVariables.has(match[1])) continue;
