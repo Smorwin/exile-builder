@@ -86,3 +86,25 @@ jobs:
             Import your data.json from the Passive Tree Data panel in Local AI Guide. The source labels the tree "Default" and does not specify a game patch version. Candidate routes still need ascendancy and unlock-constraint checks.
           files: exile-builder-windows/dist/Exile-Builder-0.7.1-x64.exe
           fail_on_unmatched_files: true
+
+      - name: Publish Exile Builder 0.8.1 release
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Publish Exile Builder v0.8.1 release'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v0.8.1
+          target_commitish: ${{ github.sha }}
+          name: Exile Builder 0.8.1
+          body: |
+            Exile Builder 0.8.1 for Windows x64.
+
+            Highlights:
+            - Adds a local ZIP importer for the supplied unique-item Lua category data.
+            - Imports 435 explicit unique-item records across 20 non-empty categories, including weapons.
+            - Preserves base types, modifier text, variants, tags, level requirements and available sources.
+            - Indexes relevant item records and supplies matching unique-item context to the local Ollama model.
+            - Separates eight dynamic unique definitions whose complete modifiers require external datasets.
+            - Adds passive-tree allocation generation and keeps imported tree data local.
+
+            Import your passive-tree data and Uniques.zip from the Local AI Guide. The unique archive does not declare a game patch version; dynamic unique definitions are marked incomplete.
+          files: exile-builder-windows/dist/Exile-Builder-0.8.1-x64.exe
+          fail_on_unmatched_files: true
