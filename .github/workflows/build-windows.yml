@@ -24,7 +24,6 @@ jobs:
             Get-Content -Raw archive.part3.b64
             Get-Content -Raw archive.part4.b64
             Get-Content -Raw archive.part5.b64
-            Get-Content -Raw archive.part6.b64
           )
           $encoded = ($parts -join '').Trim()
           if ($encoded -notmatch '^[A-Za-z0-9+/]*={0,2}$') { throw 'Archive contains invalid base64 characters.' }
