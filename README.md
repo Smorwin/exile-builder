@@ -9,8 +9,8 @@ Every push to `master` or `main` runs the Windows x64 build. You can also start 
 Open the latest successful **Build Windows installer** run in the repository's Actions tab. Download the `exile-builder-windows-installer` artifact ZIP; it contains `Exile-Builder-Setup-0.3.0.exe`.
 
 ## Source archive
-The project archive is compressed with Brotli and stored in eight base64 parts:
-`archive.part1.b64` through `archive.part8.b64`.
+The project archive is compressed with Brotli and stored in six base64 parts:
+`archive.part1.b64` through `archive.part6.b64`.
 The Actions workflow joins and decodes the parts, decompresses the tar archive with Node.js, then extracts `exile-builder-windows/`.
 
 ## Local AI
