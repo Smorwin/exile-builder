@@ -1,4 +1,4 @@
-# Exile Builder 0.8.1
+# Exile Builder 0.9.0
 
 Exile Builder is a Windows desktop workspace for the Path of Exile 2 reference library, private notes and an optional local AI reference assistant.
 
@@ -14,7 +14,7 @@ Exile Builder is a Windows desktop workspace for the Path of Exile 2 reference l
 - **JSON backup and restore:** export or import favourites and personal notes.
 - **Local AI Guide:** Qwen 3.5 4B is the preferred default, with an installed-model dropdown, explicit model downloads, visible pull progress and support for other compatible Ollama model identifiers. The assistant can also use an imported passive-tree `data.json` file for node-aware lookup and graph routes.
 - **Passive Tree Generator:** create a connected candidate allocation by selecting a class, optional ascendancy label, build focus terms and passive-point budget. The generator prioritizes imported node names and stat text, draws the allocated route, lists node IDs and exports the plan as JSON.
-- **Unique Item Database:** import a ZIP of `Uniques/*.lua` records, keeping all static unique modifiers, base types, tags, variant labels and available sources locally. The Local AI Guide searches relevant item records for each prompt and includes those records as factual context.
+- **Full Game Data Import:** import the complete `Data.zip` Lua export. It indexes unique items, item bases, regular and exclusive modifiers, gems, skills, stat descriptions, minions, spectres and other available source modules. The Local AI Guide searches relevant records for each prompt.
 - **Offline-first reference library:** the bundled catalog works without an account or internet connection.
 
 The dataset is a curated reference snapshot checked on **18 December 2026** for game version **1.0.0c**. It is not a live game-data feed, simulator or complete patch diff. The app avoids presenting unverified details as fact and does not invent missing information.
@@ -61,19 +61,22 @@ The imported tree is processed locally and is not uploaded to a cloud service. T
 
 The assistant should use imported node data rather than guessing node names or effects. The built-in generator is a local heuristic: it ranks nodes by text matches against the requested focus, then joins them to the currently allocated graph using shortest available routes. It excludes ascendancy nodes, mastery choices, multiple-choice variants and nodes with explicit unlock constraints. The selected ascendancy is recorded as build metadata; ascendancy allocations are not generated. It is not a damage simulator or a full legality validator. Model responses and generated routes may still be incorrect, so review node IDs and allocation requirements before relying on a plan.
 
-## AI and unique-item data
+## AI and full game-data import
 
-To give the local assistant unique-item reference data:
+To give the local assistant the wider item and skill reference data:
 
-1. Open **Local AI Guide** and choose **Import Uniques.zip** under Unique Item Database.
-2. Select your ZIP archive containing the `Uniques/` folder.
-3. Exile Builder validates the ZIP, parses the static Lua long-string item records without executing Lua, and copies a normalized database into the app's local user-data folder.
-4. Ask Exile Guide about an item by name, or ask for a build using a unique item. Relevant records are searched locally and passed to Ollama as item context.
+1. Open **Local AI Guide** and choose **Import Data.zip** under Full Game Data.
+2. Select the complete archive that contains the `Data/` folder.
+3. Exile Builder reads Lua source files under `Data/`, ignores binary assets, and parses the source as text without executing Lua. It builds a searchable local index and saves it in the app's local user-data folder.
+4. Ask Exile Guide about an item, base type, modifier, gem, skill, minion or stat. Relevant source records and unique-item entries are searched locally and passed to Ollama as reference context.
 
-The imported archive currently contains 435 explicit item records across 20 non-empty categories, including weapons, armour, jewellery, flasks, jewels, quivers, foci, talismans and other listed categories. Three `Grand Spectrum` entries are distinct variants. The archive also includes eight generated-unique definitions; their final modifier lists are assembled from external item-modifier, passive-tree or gem datasets not present in the ZIP, so Exile Builder labels those definitions as incomplete instead of inventing their stats. The archive does not declare an explicit game patch version; the original variant labels are retained.
+The supplied archive contains **1,148 Lua source files**, including **435 explicit unique-item records** across 20 non-empty categories and eight dynamic unique definitions. The source files include item bases, regular and exclusive modifiers, gems, skill data, stat descriptions, minions, spectres, crafting and other game reference modules. Binary DDS/Zstandard assets are ignored.
 
-The database stays on this PC and is not uploaded. Importing a replacement ZIP replaces the previous local item database. The source comments attribute the item data to Grinding Gear Games; this feature reads your local copy and does not bundle the uploaded data in the public application source.
+The eight dynamically generated unique definitions are identified separately because some of their final variants require other data modules (especially passive-tree or modifier data). The imported source archive does not declare an explicit game patch version. Variant labels are retained as supplied; the assistant is instructed not to treat an unknown patch as current.
 
+**The archive does not include the passive-tree node graph.** Continue importing the separate passive-tree `data.json` file under Passive Tree Data for exact node connections and allocation routes.
+
+The normalized data index stays on this PC and is not uploaded or committed to the public repository. Importing a new Data.zip replaces the previous local game-data index. The app does not execute Lua source from the archive.
 ## Build a Windows installer
 
 Open PowerShell in this folder and run:
