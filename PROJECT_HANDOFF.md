@@ -6,7 +6,7 @@
 
 - Repository: https://github.com/Smorwin/exile-builder
 - Main branch: `master`
-- Current app version: **0.8.0**
+- Current app version: **0.8.1**
 - App source folder: `exile-builder-windows/`
 - Desktop framework: Electron
 - Target build: Windows x64 NSIS installer
@@ -33,6 +33,8 @@ The visual direction is the original Exile Builder dark/gold Build Studio treatm
 | `exile-builder-windows/electron/main.cjs` | Electron main process, Ollama discovery/start/stop/status, passive-tree import and generator IPC |
 | `exile-builder-windows/electron/passive-tree-builder.cjs` | Class-start derivation, graph adjacency, shortest-path search and focus-ranked passive allocation generator |
 | `exile-builder-windows/electron/passive-tree-builder.test.cjs` | Node built-in unit tests for class starts, graph links and generated allocations |
+| `exile-builder-windows/electron/unique-item-data.cjs` | Safe ZIP central-directory reader, Lua long-string parser, unique-item normalizer and item-context search |
+| `exile-builder-windows/electron/unique-item-data.test.cjs` | ZIP parser, CRC, item extraction and item-context unit tests |
 | `exile-builder-windows/electron/preload.cjs` | Small, context-isolated bridge exposed to the UI |
 | `exile-builder-windows/package.json` | Dependencies, scripts, app packaging metadata |
 | `.github/workflows/build-windows.yml` | Windows CI build and installer artifact upload |
@@ -66,6 +68,17 @@ The visual direction is the original Exile Builder dark/gold Build Studio treatm
 - Plans are heuristic candidate allocations, not guaranteed optimal builds or verified legal trees. The imported dataset labels itself `Default` and does not provide an explicit game patch version.
 - Run the generator tests from `exile-builder-windows/` with `npm run test:tree`. Windows CI also runs these tests before packaging.
 
+## Unique Item Database (0.8.1)
+
+- Users import a local ZIP archive through **Local AI Guide → Unique Item Database → Import Uniques.zip**.
+- `electron/unique-item-data.cjs` reads the ZIP central directory directly using Node's built-in `zlib`, supports stored and deflated entries, checks file lengths and CRC32, applies archive size limits and parses only `Uniques/*.lua` static category files.
+- Lua scripts are never executed. Static `[[...]]` item blocks are normalized into records while preserving raw modifier text, base type, category, variants, tags, level requirements, league labels and available sources.
+- The supplied archive contains 435 explicit records across 20 non-empty categories, including weapons. Three `Grand Spectrum` records are separate variants.
+- `Uniques/Special/Generated.lua` contains eight dynamic unique definitions detected by known generator tables. Their complete modifiers are not present in the archive and depend on external item-modifier, passive-tree or gem data; they are marked `complete: false`. Do not present their stats as complete or infer missing modifiers.
+- No explicit game patch version is present in the archive. Variant labels are retained.
+- The normalized database is stored at `app.getPath('userData')/unique-items.json`. It is not bundled into the public repo or uploaded.
+- Every chat prompt searches the local database and passes up to 16 relevant records plus the generated-item caveat into Ollama as separate unique-item context. The system prompt instructs the model to treat modifier/variant text as factual and not invent rolls.
+- Tests: `npm run test:items`; CI runs `node --test electron/unique-item-data.test.cjs` before building.
 ## Reference library
 
 The current snapshot includes:
