@@ -1,4 +1,4 @@
-# Exile Builder 0.6.0
+# Exile Builder 0.7.0
 
 Exile Builder is a Windows desktop workspace for the Path of Exile 2 reference library, private notes and an optional local AI reference assistant.
 
@@ -12,7 +12,7 @@ Exile Builder is a Windows desktop workspace for the Path of Exile 2 reference l
 - **Source registry:** source attribution metadata for the official Grinding Gear Games documents represented in this snapshot.
 - **Favourites and personal notes:** save class favourites and private notes on classes or glossary entries. These stay on this PC.
 - **JSON backup and restore:** export or import favourites and personal notes.
-- **Local AI Guide:** chat with an Ollama model installed on this PC. Answers are grounded in the bundled class, ascendancy, glossary, source and release-summary data.
+- **Local AI Guide:** Qwen 3.5 4B is the preferred default, with an installed-model dropdown, explicit model downloads, visible pull progress and support for other compatible Ollama model identifiers.
 - **Offline-first reference library:** the bundled catalog works without an account or internet connection.
 
 The dataset is a curated reference snapshot checked on **18 December 2026** for game version **1.0.0c**. It is not a live game-data feed, simulator or complete patch diff. The app avoids presenting unverified details as fact and does not invent missing information.
@@ -31,13 +31,15 @@ npm install
 npm start
 ```
 
-## Start Local AI
+## Start Local AI and manage models
 
 1. Install Ollama for Windows from https://ollama.com/download.
-2. Install at least one model through Ollama's own setup interface or instructions. Model files can require several gigabytes; pick a model that your PC can run.
-3. Open Exile Builder and press **Start Local AI** on the Overview page.
-4. Open **Local AI Guide**, enter the exact installed model name shown by Ollama, and check the connection.
-5. Ask a supported reference question.
+2. Open Exile Builder and press **Start Local AI** on the Overview page or in Local AI Guide.
+3. In **Local AI Guide**, install the suggested **Qwen 3.5 4B** model by leaving `qwen3.5:4b` in the install field and pressing **Download & install model**. The download is approximately 3.3–4.0 GB.
+4. For a smaller Qwen option, enter `qwen3.5:2b`. You can also enter another compatible model identifier from the Ollama library.
+5. Once installed, select the model from **Active Local Model** and ask a supported reference question.
+
+The preferred model defaults to `qwen3.5:4b`; the app does not download it automatically. Model downloads begin only after you press the install button and are handled by your local Ollama service. Progress is shown in the app. Installed models appear in the model dropdown, so you can switch between them without reinstalling or changing the app.
 
 The Start Local AI button launches the local `ollama serve` process when Ollama is installed but its service is not already running. If Ollama is already responding, the app detects and reuses it. The Stop Local AI button only stops the service process that Exile Builder itself started; it does not stop a service launched independently by Ollama or Windows.
 
@@ -57,7 +59,7 @@ Open PowerShell in this folder and run:
 
 The installer is written to:
 
-`dist\Exile-Builder-0.6.0-x64.exe`
+`dist\Exile-Builder-0.7.0-x64.exe`
 
 The NSIS installer creates Start Menu and desktop shortcuts and lets you choose the install directory.
 
@@ -68,7 +70,7 @@ The repository includes `.github/workflows/build-windows.yml`. Pushing to `maste
 ## Local storage and privacy
 
 - Favourites and reference notes are stored in this app's local browser storage on this PC.
-- The selected local model name is stored in this app's local browser storage.
+- The preferred local model name is stored in this app's local browser storage. Model files remain managed by Ollama.
 - AI chat runs against Ollama on `127.0.0.1`; there is no cloud AI API integration.
 - Chat history is held in memory only for the current app session.
 - The reference catalog is bundled in `game-data.js` and remains available offline.
@@ -79,7 +81,7 @@ The repository includes `.github/workflows/build-windows.yml`. Pushing to `maste
 - `game-data.js` — versioned class, ascendancy, glossary, update and source records
 - `game-data.schema.json` — dataset schema
 - `validate-data.js` — reference dataset validation script
-- `electron/main.cjs`, `electron/preload.cjs` — secure Electron shell and local Ollama process/chat bridge
+- `electron/main.cjs`, `electron/preload.cjs` — secure Electron shell, Ollama process/chat bridge and explicit model-pull progress channel
 - `package.json` — Electron and Windows installer configuration
 - `run-windows.bat` — one-click developer launcher
 - `build-windows.ps1` — creates the Windows NSIS installer
