@@ -16,7 +16,7 @@ A Windows desktop workspace with the original dark/gold Build Studio feel, an of
 - Optional Ollama-powered local assistant, with Qwen 3.5 4B preferred by default, installed-model switching and explicit model installation.
 - Import the complete passive-tree `data.json` locally so the assistant can reference real node IDs, names, stats and graph connections for build-planning questions. The file stays on the PC; no cloud AI key is required.
 - Generate a connected passive-tree allocation from class, build-focus keywords and a point budget. Review the node route, copy allocated node IDs or export the generated candidate plan as JSON.
-- Import the complete `Data.zip` Lua game-data export. The local model can retrieve relevant unique items, item bases, normal and unique modifiers, gems, skills, stat descriptions, minions, spectres and other indexed records. Binary assets are ignored; source data remains local and Lua code is never executed.
+- Import `Data.zip` to index non-weapon unique gear, non-weapon item bases, eligible non-weapon modifiers and general game-reference records. Weapon item records, weapon bases and weapon-specific sources are excluded. Data remains local; binary assets are ignored and Lua code is never executed.
 
 The passive-tree generator uses a deterministic local heuristic over imported node data; it is not a game simulator or a complete allocation validator. Ascendancy nodes, mastery choices and explicit unlock constraints are excluded.
 
