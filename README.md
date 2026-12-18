@@ -1,4 +1,4 @@
-# Exile Builder 0.7.1
+# Exile Builder 0.8.0
 
 A Windows desktop workspace with the original dark/gold Build Studio feel, an offline Path of Exile 2 character codex, and a one-click **Start Local AI** control for Ollama.
 
@@ -15,6 +15,9 @@ A Windows desktop workspace with the original dark/gold Build Studio feel, an of
 - Local favourites and private notes with JSON backup and restore.
 - Optional Ollama-powered local assistant, with Qwen 3.5 4B preferred by default, installed-model switching and explicit model installation.
 - Import the complete passive-tree `data.json` locally so the assistant can reference real node IDs, names, stats and graph connections for build-planning questions. The file stays on the PC; no cloud AI key is required.
+- Generate a connected passive-tree allocation from class, build-focus keywords and a point budget. Review the node route, copy allocated node IDs or export the generated candidate plan as JSON.
+
+The passive-tree generator uses a deterministic local heuristic over imported node data; it is not a game simulator or a complete allocation validator. Ascendancy nodes, mastery choices and explicit unlock constraints are excluded.
 
 See [the desktop application README](exile-builder-windows/README.md) for installation and AI setup. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) before continuing development in a new chat.
 
