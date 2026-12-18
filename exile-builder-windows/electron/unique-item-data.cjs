@@ -171,9 +171,11 @@ function parseItemBlock(rawText, category, index, sourcePath) {
 function findGeneratedUniqueDefinitions(source) {
   const generated = [];
   const seen = new Set();
-  const pattern = /local\s+([A-Za-z0-9_]+)\s*=\s*\{\s*"([^"]+)"\s*,\s*"([^"]+)"/g;
+  const allowedVariables = new Set(['against', 'fromNothing', 'prism', 'megalomaniac', 'fleshCrucible', 'kulemak', 'heart', 'loreweave']);
+  const pattern = /local\\s+([A-Za-z0-9_]+)\\s*=\\s*\\{\\s*"([^"]+)"\\s*,\\s*"([^"]+)"/g;
   let match;
   while ((match = pattern.exec(String(source || ''))) !== null) {
+    if (!allowedVariables.has(match[1])) continue;
     const name = match[2].trim();
     if (!name || seen.has(name)) continue;
     seen.add(name);
