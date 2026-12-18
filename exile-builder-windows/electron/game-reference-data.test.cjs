@@ -92,19 +92,29 @@ const baseLua = [
 
 const gemLua = [
   'return {',
-  '["Metadata/Items/Gems/SkillGemLightningArrow"] = {',
-  '  name = "Lightning Arrow",',
-  '  baseTypeName = "Lightning Arrow",',
+  '["Metadata/Items/Gems/SkillGemLightningNova"] = {',
+  '  name = "Lightning Nova",',
+  '  baseTypeName = "Lightning Nova",',
   '  gemType = "Attack",',
   '  tagString = "Projectile, Lightning, Attack",',
-  '  weaponRequirements = "Bow",',
   '},',
   '}'
 ].join('\n');
 
 const modifierLua = [
   'return {',
-  '["UniqueLightningDamage1"] = { affix = "", "+(20-30)% to Lightning Damage", modTags = { "lightning", "damage" } },',
+  '["LightningJewelModifier"] = { affix = "", "+(10-15)% increased Lightning Damage", modTags = { "lightning", "damage" } },',
+  '}'
+].join('\n');
+
+const excludedItemLua = [
+  '-- Excluded category fixture only',
+  'return {',
+  '[[',
+  'Excluded sample record',
+  'Excluded sample base',
+  'A synthetic record that must not enter the search index',
+  ']],',
   '}'
 ].join('\n');
 
@@ -113,11 +123,14 @@ test('filters binary assets and reads Lua sources from a Data archive', () => {
     'Data/Uniques/ring.lua': uniqueLua,
     'Data/Bases/ring.lua': baseLua,
     'Data/Gems.lua': gemLua,
-    'Data/ModItemExclusive.lua': modifierLua,
+    'Data/ModJewel.lua': modifierLua,
+    'Data/ModItemExclusive.lua': 'return { ["RestrictedMod"] = { text = "must not be indexed" } }',
+    'Data/Uniques/bow.lua': excludedItemLua,
+    'Data/Bases/bow.lua': 'return function(itemBases) itemBases["Test/Excluded"] = { name = "Excluded sample base" } end',
     'Data/Skills/gem-icons.dds.zst': Buffer.from([0, 1, 2, 3, 4])
   });
   const files = unzipEntries(zip);
-  assert.equal(files.length, 4);
+  assert.equal(files.length, 7);
   assert.ok(files.every(file => file.path.endsWith('.lua')));
 });
 
@@ -130,7 +143,7 @@ test('indexes unique records and broader game-reference source files', () => {
     'Data/Skills/gem-icons.dds.zst': Buffer.from([0, 1, 2, 3, 4])
   }));
   assert.equal(database.uniqueDatabase.itemCount, 1);
-  assert.equal(database.fileCount, 4);
+  assert.equal(database.fileCount, 7);
   assert.equal(database.sourceFileCount, 3);
   assert.ok(database.recordCount >= 3);
   assert.equal(database.gameTreeIncluded, false);
@@ -148,7 +161,9 @@ test('returns source-backed unique, base, gem and modifier context for a query',
   assert.equal(context.uniqueItemCount, 1);
   assert.equal(context.matchingItems[0].name, 'Storm Pendant');
   assert.ok(context.matchingSourceRecords.some(record => record.sourceGroup === 'gems'));
-  assert.ok(context.matchingSourceRecords.some(record => record.sourceGroup === 'item-modifiers'));
+  assert.ok(context.matchingSourceRecords.some(record => record.sourceGroup === 'jewel-modifiers'));
+  assert.ok(context.matchingSourceRecords.every(record => !/weapon|axe|bow|crossbow|sword|mace|spear|staff|wand/i.test(record.text)));
+  assert.ok(context.matchingSourceRecords.every(record => !record.sourceFile.includes('ModItemExclusive')));
 });
 
 test('rejects a uniques-only archive when a full Data export is required', () => {
