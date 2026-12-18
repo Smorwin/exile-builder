@@ -59,7 +59,7 @@ function findPassiveTreePath(tree, startId, targetId, canTraverse = null) {
       const node = tree.nodes.get(next);
       if (canTraverse && !canTraverse(node)) continue;
       previous.set(next, current);
-      if (next === target) return reconstructPath(previous, target, new Set([start]));
+      if (next === target) return [start, ...reconstructPath(previous, target, new Set([start]))];
       queue.push(next);
     }
   }
