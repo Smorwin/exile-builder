@@ -61,3 +61,24 @@ jobs:
             The Qwen model is not bundled in the installer. Install it from the AI Guide after starting Ollama. Model downloads are optional and can require several gigabytes.
           files: exile-builder-windows/dist/Exile-Builder-0.7.0-x64.exe
           fail_on_unmatched_files: true
+
+      - name: Publish Exile Builder 0.7.1 release
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Publish Exile Builder v0.7.1 release'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v0.7.1
+          target_commitish: ${{ github.sha }}
+          name: Exile Builder 0.7.1
+          body: |
+            Exile Builder 0.7.1 for Windows x64.
+
+            Highlights:
+            - Removes the app-side keyword restriction on build-planning questions.
+            - Adds local import of the passive skill-tree data.json export.
+            - Looks up real node IDs, names, stat text and graph connections for AI requests.
+            - Provides candidate graph routes from the selected class start when the class is identified.
+            - Keeps Ollama and Qwen model selection and local-only processing.
+
+            Import your data.json from the Passive Tree Data panel in Local AI Guide. The source labels the tree "Default" and does not specify a game patch version. Candidate routes still need ascendancy and unlock-constraint checks.
+          files: exile-builder-windows/dist/Exile-Builder-0.7.1-x64.exe
+          fail_on_unmatched_files: true
