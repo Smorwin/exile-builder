@@ -300,7 +300,7 @@
   function clearChat() {
     history.length = 0;
     $('aiMessages').replaceChildren();
-    addMessage('assistant', 'Conversation cleared. Ask about the class directory, glossary, source registry or included release summaries.');
+    addMessage('assistant', 'Conversation cleared. Ask about character builds, passive skill-tree planning, game mechanics or the reference library.');
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -332,7 +332,7 @@
         if (button.dataset.view === 'ai') refreshStatus();
       });
     });
-    addMessage('assistant', 'Hi! I can help explain the bundled class and ascendancy directory, Wraeclast terminology, source records and the included release summaries. This build is a non-combat reference assistant, not a combat build generator.');
+    addMessage('assistant', 'Hi! I can help plan character builds, discuss passive skill-tree allocation ideas, explain game mechanics and use the bundled reference library. The bundled snapshot is historical and does not include a complete passive-tree database, so exact node paths may need current tree data to verify.');
     refreshStatus();
   });
 })();
