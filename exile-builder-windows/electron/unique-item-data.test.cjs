@@ -110,7 +110,8 @@ test('normalizes static unique entries and preserves their raw modifier data', (
   assert.equal(database.items[0].baseType, 'Azure Amulet');
   assert.deepEqual(database.items[0].tags, ['lightning']);
   assert.match(database.items[0].rawText, /20-30/);
-  assert.ok(database.emptyCategories.includes('axe'));
+  assert.ok(!database.categoryCounts.axe);
+  assert.ok(!database.items.some(item => item.category === 'axe'));
 });
 
 test('returns relevant items and distinguishes dynamic generated records', () => {
