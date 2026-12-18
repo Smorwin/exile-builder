@@ -188,3 +188,44 @@
 .ai-control-actions .button:disabled,.home-ai-actions .button:disabled{opacity:.42;cursor:not-allowed}
 @media(max-width:1100px){.overview-columns{grid-template-columns:1fr}.ai-home-card{min-height:unset}}
 @media(max-width:600px){.home-ai-actions{display:grid;grid-template-columns:1fr}.home-ai-actions .button{width:100%}}
+
+
+/* Passive tree generator */
+.passive-tree-builder{margin:0 0 18px;padding:20px;background:linear-gradient(145deg,#171a20,#11141a);border-color:#3a352b}
+.passive-tree-builder-head,.passive-tree-result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.passive-tree-builder-head h2{font:23px Georgia,serif;color:#e8e1d5;margin:6px 0}
+.passive-tree-builder-head p,.passive-tree-result-head p{font-size:9px;color:#969ba5;line-height:1.6;margin:0;max-width:680px}
+.passive-tree-builder-controls{display:grid;grid-template-columns:1.1fr 1.1fr 2fr .75fr auto;align-items:end;gap:10px;margin-top:18px}
+.tree-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.tree-field>span{font:7px var(--mono);letter-spacing:.7px;color:#aaa18f}
+.tree-field .field-input{width:100%;min-width:0}
+.tree-generate-button{height:36px;white-space:nowrap;justify-content:center}
+.passive-tree-builder-status{font-size:9px;line-height:1.6;color:#c2b18e;margin:12px 0 0}
+.passive-tree-build-result{border-top:1px solid #30343c;margin-top:17px;padding-top:16px}
+.passive-tree-result-head{align-items:center;margin-bottom:14px}
+.passive-tree-result-head h3{font:18px Georgia,serif;color:#e8e1d5;margin:5px 0}
+.passive-tree-export-actions{display:flex;gap:7px;flex-wrap:wrap}
+.passive-tree-export-actions .button{font-size:8px;padding:8px 10px}
+.passive-tree-map-wrap{border:1px solid #303640;background:radial-gradient(ellipse at center,#1d222b,#11141a 72%);border-radius:4px;padding:10px 12px}
+.passive-tree-map-label{font:7px var(--mono);letter-spacing:.8px;color:#a99470;margin:0 0 8px}
+#passiveTreeMap{display:block;width:100%;height:330px;overflow:hidden}
+.tree-map-connection{stroke:#8c7857;stroke-width:34;stroke-linecap:round;opacity:.85}
+.tree-map-node{fill:#4a5260;stroke:#8a929f;stroke-width:20}
+.tree-map-start{fill:#d2ae72;stroke:#f0d7a8;stroke-width:26}
+.tree-map-notable{fill:#b98d52;stroke:#e0bd85;stroke-width:24}
+.tree-map-keystone{fill:#8c7bb6;stroke:#c0b3e4;stroke-width:28}
+.tree-map-empty{fill:#969ba5;font:220px var(--font)}
+.passive-tree-node-list-wrap{margin-top:14px}
+.passive-tree-node-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:430px;overflow:auto}
+.passive-tree-node-item{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:9px;border:1px solid #2e333c;background:#171b22;border-radius:4px}
+.passive-tree-node-number{flex:0 0 24px;color:#c4a878;font:9px var(--mono);padding-top:2px}
+.passive-tree-node-detail{flex:1;min-width:0}
+.passive-tree-node-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.passive-tree-node-title>b{font-size:9px;color:#e1ddd5}
+.passive-tree-node-tag{font:6px var(--mono);letter-spacing:.4px;color:#cdb487;border:1px solid #5b4b34;border-radius:3px;padding:3px 4px}
+.passive-tree-node-detail p{font-size:8px;line-height:1.55;color:#aeb3bd;margin:5px 0 0;overflow-wrap:anywhere}
+.passive-tree-node-item>code{font:7px var(--mono);color:#747d8a;flex:0 0 auto;padding-top:3px}
+.passive-tree-plan-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
+.passive-tree-plan-notes p{font-size:8px;line-height:1.55;color:#858d99;border-left:2px solid #564832;padding:3px 8px;margin:0}
+@media(max-width:1050px){.passive-tree-builder-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.tree-focus-field{grid-column:1/-1}.tree-generate-button{width:100%}}
+@media(max-width:650px){.passive-tree-builder{padding:14px}.passive-tree-builder-head,.passive-tree-result-head{flex-direction:column;align-items:stretch}.passive-tree-builder-controls{grid-template-columns:1fr}.tree-focus-field{grid-column:auto}.passive-tree-export-actions{display:grid;grid-template-columns:1fr 1fr}#passiveTreeMap{height:245px}.passive-tree-node-list{grid-template-columns:1fr}.passive-tree-plan-notes{grid-template-columns:1fr}}
