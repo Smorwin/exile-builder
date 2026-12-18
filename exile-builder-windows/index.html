@@ -48,11 +48,11 @@
 
       <section class="view active" id="view-overview">
         <div class="page-heading">
-          <div><div class="eyebrow">EXILE BUILDER / LOCAL WORKSPACE</div><h1>Welcome back, <em>Exile.</em></h1><p>Your Wraeclast reference library and private, on-device assistant are ready in one place.</p></div>
+          <div><div class="eyebrow">EXILE BUILDER / LOCAL WORKSPACE</div><h1>Welcome back, <em>Exile.</em></h1><p>Your Wraeclast library and private, on-device build assistant are ready in one place.</p></div>
           <button class="button button-primary" id="homeStartAiButton"><span>✧</span> Start Local AI <b>↗</b></button>
         </div>
         <div class="hero-panel">
-          <div class="hero-copy"><div class="hero-kicker"><span class="hero-line"></span> THE EXILE BUILDER WORKSPACE</div><h2>Explore Wraeclast.<br><em>Keep your knowledge close.</em></h2><p>Browse the character codex, keep your own reference notes, and start a private local AI assistant when you need help understanding the bundled game information.</p><button class="button button-light" data-go-view="reference">Open Character Codex <span>→</span></button></div>
+          <div class="hero-copy"><div class="hero-kicker"><span class="hero-line"></span> THE EXILE BUILDER WORKSPACE</div><h2>Explore Wraeclast.<br><em>Keep your knowledge close.</em></h2><p>Browse the character codex, keep your own reference notes, and start a private local AI assistant for character planning and game questions.</p><button class="button button-light" data-go-view="reference">Open Character Codex <span>→</span></button></div>
           <div class="hero-art" aria-hidden="true"><div class="rune rune-one">✧</div><div class="rune rune-two">◈</div><div class="rune rune-three">✦</div><div class="sigil"><div class="sigil-inner"><span>EX</span></div></div><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="hero-art-caption">WRAECLAST<br><small>YOUR LOCAL WORKSPACE</small></div></div>
           <div class="hero-index">01 <span>/ 04</span></div>
         </div>
@@ -78,7 +78,7 @@
             <button class="launch-row" data-go-view="data"><span class="launch-icon teal">◉</span><span><b>Review game data</b><small>See snapshot coverage and sources</small></span><i>↗</i></button>
           </div>
         </div>
-        <div class="disclaimer-strip"><span>ⓘ</span><p><b>Reference-first workspace.</b> The local assistant explains bundled class names, terminology, source records and selected release summaries. It is not a combat build generator, and the bundled game data is not live-synced.</p><button data-go-view="data">Data coverage →</button></div>
+        <div class="disclaimer-strip"><span>ⓘ</span><p><b>Build planning and reference workspace.</b> The local assistant can help explore character builds and passive skill-tree ideas. The bundled game data is a historical snapshot, not a live-synced passive-tree database, so verify exact node paths against current game data.</p><button data-go-view="data">Data coverage →</button></div>
       </section>
 
       <section class="view" id="view-reference">
@@ -133,7 +133,7 @@
       </section>
 
       <section class="view" id="view-ai">
-        <div class="page-heading slim-heading"><div><div class="eyebrow">LOCAL ASSISTANT / REFERENCE HELP</div><h1>Exile <em>Guide.</em></h1><p>Ask questions about the bundled character directory, terminology, source records and selected release summaries.</p></div><span class="version-large">LOCAL <b>AI</b></span></div>
+        <div class="page-heading slim-heading"><div><div class="eyebrow">LOCAL ASSISTANT / BUILD PLANNING & GAME REFERENCE</div><h1>Exile <em>Guide.</em></h1><p>Ask about character builds, passive skill-tree allocation, game mechanics, classes and the bundled reference library.</p></div><span class="version-large">LOCAL <b>AI</b></span></div>
         <div class="ai-layout">
           <aside class="panel ai-control-panel">
             <div class="panel-title-row"><div><div class="eyebrow">LOCAL MODEL CONNECTION</div><h3>AI settings</h3></div><span class="soft-pill" id="aiStatusPill">NOT CONNECTED</span></div>
@@ -155,7 +155,7 @@
             <div class="ai-model-links"><a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Get Ollama ↗</a><a href="https://ollama.com/library" target="_blank" rel="noopener noreferrer">Browse models ↗</a></div>
             <div class="ai-status-line"><span class="ai-status-dot" id="aiStatusDot"></span><span id="aiStatusText">Checking local service…</span></div>
             <div class="ai-privacy-note"><span>▣</span><p><b>Local processing.</b> Prompts are sent only to Ollama on this computer. Your chat is not uploaded or saved by Exile Builder.</p></div>
-            <div class="ai-scope-note"><b>SUPPORTED TOPICS</b><p>Class and ascendancy names, glossary definitions, story/world terminology, source metadata and the release summaries included in this snapshot.</p><b>NOT INCLUDED</b><p>Character combat builds, gear or weapon recommendations, damage optimization or combat tactics.</p></div>
+            <div class="ai-scope-note"><b>DATA LIMITATION</b><p>The bundled game snapshot does not contain a complete, current passive skill-tree database. Treat exact node names, connections and allocation paths as unverified unless current tree data is supplied.</p></div>
           </aside>
           <section class="panel ai-chat-panel">
             <div class="ai-chat-header"><div><div class="eyebrow">REFERENCE CHAT</div><h3>Ask Exile Guide</h3><p>Answers are generated by your local model and grounded in the data bundled with this version. The model may still make mistakes.</p></div><span class="ai-local-badge"><i></i> ON-DEVICE</span></div>
@@ -185,10 +185,10 @@
       <section class="view" id="view-settings">
         <div class="page-heading slim-heading"><div><div class="eyebrow">SYSTEM / LOCAL SETTINGS</div><h1>Library <em>Settings.</em></h1><p>Manage your private reference notes and inspect this installation.</p></div></div>
         <div class="settings-layout"><div class="panel settings-panel"><div class="panel-title-row"><div><div class="eyebrow">LOCAL WORKSPACE</div><h3>Notes & portability</h3></div></div><div class="setting-row"><div><b>Local notes</b><p>Favourites and personal notes are stored in this app’s local browser storage on this PC.</p></div><span class="soft-pill">ON DEVICE</span></div><div class="setting-row"><div><b>Export my notes</b><p>Download a JSON backup of your favourites and personal notes.</p></div><button class="button button-quiet" id="exportNotesSettings">Export JSON ⇩</button></div><div class="setting-row"><div><b>Import my notes</b><p>Restore notes from a previous Exile Builder reference-library backup.</p></div><button class="button button-quiet" id="importNotesSettings">Import JSON ⇧</button></div><div class="setting-row danger-row"><div><b>Clear local notes</b><p>Remove all favourites and personal notes from this computer. The bundled reference catalog is not changed.</p></div><button class="button button-danger" id="resetNotes">Clear notes</button></div></div>
-          <div class="panel about-panel"><div class="brand brand-static"><span class="brand-mark"><span></span><span></span><span></span></span><span><strong>EXILE</strong><small>REFERENCE LIBRARY</small></span></div><h3>Version 0.7.0</h3><p>A local-first Path of Exile 2 reference companion. The catalog works offline and records source titles and publication metadata.</p><div class="about-meta"><span>APP</span><b>WINDOWS DESKTOP</b><span>GAME DATA</span><b id="aboutGameData">1.0.0c</b><span>DATASET</span><b id="aboutDataset">1.0.0c-reference.3</b></div></div></div>
+          <div class="panel about-panel"><div class="brand brand-static"><span class="brand-mark"><span></span><span></span><span></span></span><span><strong>EXILE</strong><small>REFERENCE LIBRARY</small></span></div><h3>Version 0.7.1</h3><p>A local-first Path of Exile 2 reference companion. The catalog works offline and records source titles and publication metadata.</p><div class="about-meta"><span>APP</span><b>WINDOWS DESKTOP</b><span>GAME DATA</span><b id="aboutGameData">1.0.0c</b><span>DATASET</span><b id="aboutDataset">1.0.0c-reference.3</b></div></div></div>
       </section>
 
-      <footer class="app-footer"><span>EXILE BUILDER <i>·</i> LOCAL WORKSPACE 0.7.0</span><span>FAN-MADE COMPANION PROJECT <i>·</i> NOT AFFILIATED WITH GGG</span></footer>
+      <footer class="app-footer"><span>EXILE BUILDER <i>·</i> LOCAL WORKSPACE 0.7.1</span><span>FAN-MADE COMPANION PROJECT <i>·</i> NOT AFFILIATED WITH GGG</span></footer>
     </main>
   </div>
   <dialog id="classDialog" class="class-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div id="classDialogContent"></div></dialog>
