@@ -5,6 +5,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('exileDesktop', Object.freeze({
   getAiStatus: () => ipcRenderer.invoke('ai:get-status'),
   getPassiveTreeStatus: () => ipcRenderer.invoke('tree:get-status'),
+  getPassiveTreeOptions: () => ipcRenderer.invoke('tree:get-options'),
+  generatePassiveTree: (request) => ipcRenderer.invoke('tree:generate', request),
   importPassiveTreeData: () => ipcRenderer.invoke('tree:import-data'),
   getPassiveTreeContext: (query) => ipcRenderer.invoke('tree:get-context', query),
   startAiService: () => ipcRenderer.invoke('ai:start-service'),
