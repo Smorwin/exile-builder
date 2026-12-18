@@ -4,7 +4,7 @@ on:
     branches: [master, main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -41,3 +41,23 @@ jobs:
           path: exile-builder-windows/dist/*.exe
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish Exile Builder 0.7.0 release
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Publish Exile Builder v0.7.0 release'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v0.7.0
+          target_commitish: ${{ github.sha }}
+          name: Exile Builder 0.7.0
+          body: |
+            Exile Builder 0.7.0 for Windows x64.
+
+            Highlights:
+            - Restored preferred Qwen 3.5 4B model using Ollama as the local runtime.
+            - Choose among installed Ollama models from the AI Guide.
+            - Explicit model installation with progress reporting.
+            - Start and stop the local Ollama service from the app.
+
+            The Qwen model is not bundled in the installer. Install it from the AI Guide after starting Ollama. Model downloads are optional and can require several gigabytes.
+          files: exile-builder-windows/dist/Exile-Builder-0.7.0-x64.exe
+          fail_on_unmatched_files: true
