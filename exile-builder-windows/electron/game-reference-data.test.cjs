@@ -139,7 +139,10 @@ test('indexes unique records and broader game-reference source files', () => {
     'Data/Uniques/ring.lua': uniqueLua,
     'Data/Bases/ring.lua': baseLua,
     'Data/Gems.lua': gemLua,
-    'Data/ModItemExclusive.lua': modifierLua,
+    'Data/ModJewel.lua': modifierLua,
+    'Data/ModItemExclusive.lua': 'return { ["RestrictedMod"] = { text = "must not be indexed" } }',
+    'Data/Uniques/bow.lua': excludedItemLua,
+    'Data/Bases/bow.lua': 'return function(itemBases) itemBases["Test/Excluded"] = { name = "Excluded sample base" } end',
     'Data/Skills/gem-icons.dds.zst': Buffer.from([0, 1, 2, 3, 4])
   }));
   assert.equal(database.uniqueDatabase.itemCount, 1);
@@ -155,7 +158,10 @@ test('returns source-backed unique, base, gem and modifier context for a query',
     'Data/Uniques/ring.lua': uniqueLua,
     'Data/Bases/ring.lua': baseLua,
     'Data/Gems.lua': gemLua,
-    'Data/ModItemExclusive.lua': modifierLua
+    'Data/ModJewel.lua': modifierLua,
+    'Data/ModItemExclusive.lua': 'return { ["RestrictedMod"] = { text = "must not be indexed" } }',
+    'Data/Uniques/bow.lua': excludedItemLua,
+    'Data/Bases/bow.lua': 'return function(itemBases) itemBases["Test/Excluded"] = { name = "Excluded sample base" } end',
   }));
   const context = createGameReferenceContext(database, 'lightning attack');
   assert.equal(context.uniqueItemCount, 1);
@@ -164,6 +170,7 @@ test('returns source-backed unique, base, gem and modifier context for a query',
   assert.ok(context.matchingSourceRecords.some(record => record.sourceGroup === 'jewel-modifiers'));
   assert.ok(context.matchingSourceRecords.every(record => !/weapon|axe|bow|crossbow|sword|mace|spear|staff|wand/i.test(record.text)));
   assert.ok(context.matchingSourceRecords.every(record => !record.sourceFile.includes('ModItemExclusive')));
+  assert.ok(!database.uniqueDatabase.items.some(item => item.sourceFile.endsWith('/bow.lua')));
 });
 
 test('rejects a uniques-only archive when a full Data export is required', () => {
