@@ -5,20 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0b0c0f" />
   <meta name="description" content="Exile Builder — an offline Path of Exile 2 character and game reference library." />
-  <title>Exile Builder — Reference Library</title>
+  <title>Exile Builder — Local Workspace</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#reference" aria-label="Exile Builder home">
+      <a class="brand" href="#overview" aria-label="Exile Builder home">
         <span class="brand-mark"><span></span><span></span><span></span></span>
-        <span><strong>EXILE</strong><small>REFERENCE LIBRARY</small></span>
+        <span><strong>EXILE</strong><small>BUILD STUDIO</small></span>
       </a>
-      <div class="sidebar-label">LIBRARY</div>
+      <div class="sidebar-label">WORKSPACE</div>
       <nav class="nav-list" aria-label="Main navigation">
-        <button class="nav-item active" data-view="reference"><span class="nav-icon">✧</span> Character Codex</button>
-        <button class="nav-item" data-view="ai"><span class="nav-icon">✧</span> AI Guide</button>
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">◈</span> Overview</button>
+        <button class="nav-item" data-view="ai"><span class="nav-icon">✧</span> Local AI Guide <span class="nav-badge">LOCAL</span></button>
+      </nav>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-label">LIBRARY</div>
+      <nav class="nav-list" aria-label="Reference navigation">
+        <button class="nav-item" data-view="reference"><span class="nav-icon">✧</span> Character Codex</button>
         <button class="nav-item" data-view="data"><span class="nav-icon">◉</span> Data & Sources</button>
         <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Settings & Notes</button>
       </nav>
@@ -41,7 +46,42 @@
         <div class="topbar-right"><div class="patch-pill"><span class="patch-dot"></span><span id="topPatch">DATA 1.0.0c</span></div><button class="icon-button" id="exportNotesTop" title="Export your notes">⇩</button><div class="top-avatar">EX</div></div>
       </header>
 
-      <section class="view active" id="view-reference">
+      <section class="view active" id="view-overview">
+        <div class="page-heading">
+          <div><div class="eyebrow">EXILE BUILDER / LOCAL WORKSPACE</div><h1>Welcome back, <em>Exile.</em></h1><p>Your Wraeclast reference library and private, on-device assistant are ready in one place.</p></div>
+          <button class="button button-primary" id="homeStartAiButton"><span>✧</span> Start Local AI <b>↗</b></button>
+        </div>
+        <div class="hero-panel">
+          <div class="hero-copy"><div class="hero-kicker"><span class="hero-line"></span> THE EXILE BUILDER WORKSPACE</div><h2>Explore Wraeclast.<br><em>Keep your knowledge close.</em></h2><p>Browse the character codex, keep your own reference notes, and start a private local AI assistant when you need help understanding the bundled game information.</p><button class="button button-light" data-go-view="reference">Open Character Codex <span>→</span></button></div>
+          <div class="hero-art" aria-hidden="true"><div class="rune rune-one">✧</div><div class="rune rune-two">◈</div><div class="rune rune-three">✦</div><div class="sigil"><div class="sigil-inner"><span>EX</span></div></div><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="hero-art-caption">WRAECLAST<br><small>YOUR LOCAL WORKSPACE</small></div></div>
+          <div class="hero-index">01 <span>/ 04</span></div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="metric-head"><span>PLAYABLE CLASSES</span><span class="metric-icon">♙</span></div><strong id="homeClassCount">10</strong><small>Character codex</small></div>
+          <div class="metric-card"><div class="metric-head"><span>ASCENDANCIES</span><span class="metric-icon">✧</span></div><strong id="homeAscCount">26</strong><small>Name mappings</small></div>
+          <div class="metric-card"><div class="metric-head"><span>GLOSSARY TERMS</span><span class="metric-icon">⌕</span></div><strong id="homeGlossaryCount">10</strong><small>Quick reference</small></div>
+          <div class="metric-card accent-metric"><div class="metric-head"><span>GAME DATA</span><span class="metric-icon">◎</span></div><strong id="homeGameVersion">1.0.0c</strong><small id="homeDatasetVersion">Offline snapshot</small></div>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2>Pick up where you left off</h2></div><button class="text-button" data-go-view="reference">Open the codex <span>→</span></button></div>
+        <div class="overview-columns">
+          <div class="panel ai-home-card">
+            <div class="panel-head"><div><h3>Local AI status</h3><p>Start the assistant only when you need it.</p></div><span class="soft-pill" id="homeAiStatusPill">CHECKING</span></div>
+            <div class="home-ai-runtime"><span class="ai-model-mark">✧</span><div><b>OLLAMA LOCAL SERVICE</b><small>Runs on this PC · 127.0.0.1:11434</small></div></div>
+            <p class="home-ai-copy" id="homeAiStatusText">Checking whether Ollama is installed and available on this PC…</p>
+            <div class="home-ai-actions"><button class="button button-primary" id="homeStartAiPanelButton">Start Local AI</button><button class="button button-quiet" id="homeStopAiButton" disabled>Stop Local AI</button><button class="button button-quiet" data-go-view="ai">Open AI Guide →</button></div>
+            <div class="ai-home-foot">LOCAL FIRST <span>·</span> NO CLOUD API <span>·</span> MODEL RUNS ON YOUR PC</div>
+          </div>
+          <div class="panel launch-panel">
+            <div class="panel-head"><div><h3>Quick start</h3><p>Choose your next step</p></div><span class="panel-symbol">✦</span></div>
+            <button class="launch-row" data-go-view="reference"><span class="launch-icon violet">✧</span><span><b>Open Character Codex</b><small>Search classes and ascendancy names</small></span><i>↗</i></button>
+            <button class="launch-row" data-go-view="ai"><span class="launch-icon gold">◈</span><span><b>Ask Exile Guide</b><small>Use the private local reference assistant</small></span><i>↗</i></button>
+            <button class="launch-row" data-go-view="data"><span class="launch-icon teal">◉</span><span><b>Review game data</b><small>See snapshot coverage and sources</small></span><i>↗</i></button>
+          </div>
+        </div>
+        <div class="disclaimer-strip"><span>ⓘ</span><p><b>Reference-first workspace.</b> The local assistant explains bundled class names, terminology, source records and selected release summaries. It is not a combat build generator, and the bundled game data is not live-synced.</p><button data-go-view="data">Data coverage →</button></div>
+      </section>
+
+      <section class="view" id="view-reference">
         <div class="page-heading slim-heading">
           <div><div class="eyebrow">EXILE BUILDER / REFERENCE LIBRARY</div><h1>Wraeclast <em>Codex.</em></h1><p>An offline, searchable index of character classes, ascendancy names, game terminology and official update notes, with optional local AI reference chat.</p></div>
           <span class="version-large">SNAPSHOT <b id="headerGameVersion">1.0.0c</b></span>
@@ -98,11 +138,12 @@
           <aside class="panel ai-control-panel">
             <div class="panel-title-row"><div><div class="eyebrow">LOCAL MODEL CONNECTION</div><h3>AI settings</h3></div><span class="soft-pill" id="aiStatusPill">NOT CONNECTED</span></div>
             <div class="ai-model-card"><div class="ai-model-mark">✧</div><div><b>OLLAMA LOCAL SERVICE</b><small>Runs on this PC · localhost:11434</small></div></div>
-            <p class="ai-model-description">Install and start Ollama separately, then enter the exact name of a model already installed there. This app does not download model files or send prompts to a cloud service.</p>
+            <p class="ai-model-description">Install Ollama and download at least one model first. You can start and stop its local service from here; Exile Builder never downloads model files or sends prompts to a cloud service.</p>
             <label class="field-label" for="aiModelName">INSTALLED MODEL NAME</label>
             <input id="aiModelName" class="field-input" type="text" placeholder="e.g. model-name:tag" maxlength="100" autocomplete="off" />
             <small class="ai-model-hint" id="aiModelHint">Model list not checked yet.</small>
-            <div class="ai-control-actions"><button class="button button-primary" id="aiRefreshButton">Check local connection ↻</button></div>
+            <div class="ai-control-actions"><button class="button button-primary" id="aiStartButton">Start Local AI</button><button class="button button-quiet" id="aiStopButton" disabled>Stop Local AI</button><button class="button button-quiet" id="aiRefreshButton">Check local connection ↻</button></div>
+            <div class="ai-model-links"><a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Get Ollama ↗</a><a href="https://ollama.com/library" target="_blank" rel="noopener noreferrer">Browse models ↗</a></div>
             <div class="ai-status-line"><span class="ai-status-dot" id="aiStatusDot"></span><span id="aiStatusText">Checking local service…</span></div>
             <div class="ai-privacy-note"><span>▣</span><p><b>Local processing.</b> Prompts are sent only to Ollama on this computer. Your chat is not uploaded or saved by Exile Builder.</p></div>
             <div class="ai-scope-note"><b>SUPPORTED TOPICS</b><p>Class and ascendancy names, glossary definitions, story/world terminology, source metadata and the release summaries included in this snapshot.</p><b>NOT INCLUDED</b><p>Character combat builds, gear or weapon recommendations, damage optimization or combat tactics.</p></div>
@@ -135,10 +176,10 @@
       <section class="view" id="view-settings">
         <div class="page-heading slim-heading"><div><div class="eyebrow">SYSTEM / LOCAL SETTINGS</div><h1>Library <em>Settings.</em></h1><p>Manage your private reference notes and inspect this installation.</p></div></div>
         <div class="settings-layout"><div class="panel settings-panel"><div class="panel-title-row"><div><div class="eyebrow">LOCAL WORKSPACE</div><h3>Notes & portability</h3></div></div><div class="setting-row"><div><b>Local notes</b><p>Favourites and personal notes are stored in this app’s local browser storage on this PC.</p></div><span class="soft-pill">ON DEVICE</span></div><div class="setting-row"><div><b>Export my notes</b><p>Download a JSON backup of your favourites and personal notes.</p></div><button class="button button-quiet" id="exportNotesSettings">Export JSON ⇩</button></div><div class="setting-row"><div><b>Import my notes</b><p>Restore notes from a previous Exile Builder reference-library backup.</p></div><button class="button button-quiet" id="importNotesSettings">Import JSON ⇧</button></div><div class="setting-row danger-row"><div><b>Clear local notes</b><p>Remove all favourites and personal notes from this computer. The bundled reference catalog is not changed.</p></div><button class="button button-danger" id="resetNotes">Clear notes</button></div></div>
-          <div class="panel about-panel"><div class="brand brand-static"><span class="brand-mark"><span></span><span></span><span></span></span><span><strong>EXILE</strong><small>REFERENCE LIBRARY</small></span></div><h3>Version 0.5.0</h3><p>A local-first Path of Exile 2 reference companion. The catalog works offline and records source titles and publication metadata.</p><div class="about-meta"><span>APP</span><b>WINDOWS DESKTOP</b><span>GAME DATA</span><b id="aboutGameData">1.0.0c</b><span>DATASET</span><b id="aboutDataset">1.0.0c-reference.3</b></div></div></div>
+          <div class="panel about-panel"><div class="brand brand-static"><span class="brand-mark"><span></span><span></span><span></span></span><span><strong>EXILE</strong><small>REFERENCE LIBRARY</small></span></div><h3>Version 0.6.0</h3><p>A local-first Path of Exile 2 reference companion. The catalog works offline and records source titles and publication metadata.</p><div class="about-meta"><span>APP</span><b>WINDOWS DESKTOP</b><span>GAME DATA</span><b id="aboutGameData">1.0.0c</b><span>DATASET</span><b id="aboutDataset">1.0.0c-reference.3</b></div></div></div>
       </section>
 
-      <footer class="app-footer"><span>EXILE BUILDER <i>·</i> REFERENCE LIBRARY 0.5.0</span><span>FAN-MADE COMPANION PROJECT <i>·</i> NOT AFFILIATED WITH GGG</span></footer>
+      <footer class="app-footer"><span>EXILE BUILDER <i>·</i> LOCAL WORKSPACE 0.6.0</span><span>FAN-MADE COMPANION PROJECT <i>·</i> NOT AFFILIATED WITH GGG</span></footer>
     </main>
   </div>
   <dialog id="classDialog" class="class-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div id="classDialogContent"></div></dialog>
